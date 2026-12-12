@@ -1,1489 +1,1921 @@
-<!-- 4つのM02S専用プリセット -->
-            <div class="grid grid-cols-4 gap-1.5">
-                <button onclick="setPaperPreset('53mm')" data-preset="53mm" class="preset-btn px-2 py-1.5 rounded-xl border text-center transition bg-[#1A1E1C] text-white border-[#1A1E1C]">
-                    <div class="text-xs font-extrabold">53mm</div>
-                    <div class="text-[9px] opacity-80">連続ロール</div>
-                </button>
-                <button onclick="setPaperPreset('50mm')" data-preset="50mm" class="preset-btn px-2 py-1.5 rounded-xl border border-[#DFD9CE] bg-[#FAF9F6] text-center transition">
-                    <div class="text-xs font-extrabold">50mm</div>
-                    <div class="text-[9px] text-[#5A625E]">ラベル幅</div>
-                </button>
-                <button onclick="setPaperPreset('25mm')" data-preset="25mm" class="preset-btn px-2 py-1.5 rounded-xl border border-[#DFD9CE] bg-[#FAF9F6] text-center transition">
-                    <div class="text-xs font-extrabold">25mm</div>
-                    <div class="text-[9px] text-[#5A625E]">見出し幅</div>
-                </button>
-                <button onclick="setPaperPreset('15mm')" data-preset="15mm" class="preset-btn px-2 py-1.5 rounded-xl border border-[#DFD9CE] bg-[#FAF9F6] text-center transition">
-                    <div class="text-xs font-extrabold">15mm</div>
-                    <div class="text-[9px] text-[#5A625E]">極細テープ</div>
-                </button>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Creative Journaling Studio | クリエイティブジャーナリング専用 (Phomemo M02S × B5)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --bg-paper: #F4F1EA;
+            --bg-card: #FFFFFF;
+            --ink-main: #1A1E1C;
+            --ink-muted: #5A625E;
+            --accent-sage: #3D5E50;
+            --accent-terracotta: #B85D43;
+            --border-subtle: #DFD9CE;
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+            background-color: var(--bg-paper);
+            color: var(--ink-main);
+            padding-bottom: calc(76px + var(--safe-bottom));
+        }
+
+        @media (min-width: 1024px) {
+            body {
+                padding-bottom: 24px;
+            }
+        }
+
+        input[type="text"],
+        input[type="date"],
+        select,
+        textarea {
+            font-size: 16px !important;
+        }
+
+        .thermal-paper-shadow {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.14), 0 4px 10px -2px rgba(0, 0, 0, 0.08);
+        }
+
+        .b5-grid-bg {
+            background-color: #FCFBF8;
+            background-image:
+                linear-gradient(to right, rgba(160, 175, 185, 0.25) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(160, 175, 185, 0.25) 1px, transparent 1px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- トースト通知 -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 opacity-0 pointer-events-none transition-all duration-300 bg-[#1A1E1C] text-white px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2 text-xs font-bold whitespace-nowrap">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+        <span id="toast-message">保存しました</span>
+    </div>
+
+    <!-- ヘッダー -->
+    <header class="bg-white/95 backdrop-blur border-b border-[#DFD9CE] sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-[#1A1E1C] text-white flex flex-col items-center justify-center shadow-sm leading-none">
+                    <span class="text-[8px] tracking-widest text-emerald-300 font-bold">300DPI</span>
+                    <span class="text-[11px] font-black mt-0.5">M02S</span>
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-[#1A1E1C] flex items-center gap-1.5">
+                        Creative Journaling
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-[#EFECE6] text-[#3D5E50] border border-[#DFD9CE]">M02S × B5</span>
+                    </h1>
+                </div>
             </div>
 
-            <!-- カットガイド & プレビュー切替 -->
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#EFECE6]">
-                <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                    <input type="checkbox" id="opt-cut-guide" onchange="renderAll()" checked class="rounded text-[#1A1E1C]">
-                    <span class="text-xs font-bold text-[#1A1E1C]">上下カットガイド（✂）</span>
-                </label>
+            <!-- 3モード切り替えタブ -->
+            <div class="flex bg-[#EFECE6] p-1 rounded-xl border border-[#DFD9CE] gap-1 w-full sm:w-auto">
+                <button type="button" id="tab-15day" onclick="switchMode('15day')" class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all bg-white text-[#1A1E1C] shadow-sm">
+                    ① 15日ログ
+                </button>
+                <button type="button" id="tab-daily" onclick="switchMode('daily')" class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-[#5A625E]">
+                    ② デイリーログ
+                </button>
+                <button type="button" id="tab-label" onclick="switchMode('label')" class="flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-[#5A625E]">
+                    ③ ラベル見出し
+                </button>
+            </div>
+        </div>
+    </header>
 
-                <div class="flex bg-[#EFECE6] p-0.5 rounded-lg border border-[#DFD9CE]">
-                    <button id="view-btn-single" onclick="setPreviewView('single')" class="px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-white text-[#1A1E1C] shadow-sm">
-                        単体プレビュー
+    <!-- メインコンテンツ -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-4 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- 左カラム：データ管理・入力フォーム -->
+        <section class="lg:col-span-7 space-y-4">
+
+            <!-- データ保存・バックアップ・リセットバー -->
+            <div class="bg-white rounded-2xl p-3.5 border border-[#DFD9CE] shadow-sm flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 text-xs text-[#5A625E]">
+                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span id="save-status-text">自動保存済み</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" onclick="fillSampleData()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#F4F1EA] hover:bg-[#E7E2D6] text-[#1A1E1C]">
+                        サンプル入力
                     </button>
-                    <button id="view-btn-b5" onclick="setPreviewView('b5')" class="px-2.5 py-1 rounded-md text-[11px] font-extrabold text-[#5A625E]">
-                        B5貼付イメージ
+                    <button type="button" onclick="clearCurrentForm()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#F4F1EA] hover:bg-[#E7E2D6] text-[#5A625E]">
+                        空欄化
+                    </button>
+                    <button type="button" onclick="exportBackupJSON()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#F4F1EA] text-[#3D5E50]">
+                        JSON保存
+                    </button>
+                    <label class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#F4F1EA] text-[#3D5E50] cursor-pointer">
+                        復元
+                        <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                    </label>
+                    <button type="button" onclick="resetAllData()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-red-50 text-red-600 border border-red-200">
+                        ⚠️ 全初期化
                     </button>
                 </div>
             </div>
 
-            <!-- 出力アクションボタン -->
-            <div class="grid grid-cols-1 gap-2 pt-1">
-                <button onclick="openSaveModal()" class="py-3 px-4 rounded-xl bg-[#3D5E50] hover:bg-[#2E493E] text-white font-extrabold text-sm shadow-sm transition flex items-center justify-center gap-2">
-                    <span id="save-btn-label">🖼️ 画像を保存する（iPhone長押し保存・共有対応）</span>
+            <!-- ===================================================== -->
+            <!-- ① 15日ログ（定期ログ：目標・タスク／睡眠＆気分グラフ・ハビット） -->
+            <!-- ===================================================== -->
+            <div id="editor-15day" class="space-y-4">
+                <div class="bg-white rounded-2xl p-4 border border-[#DFD9CE] shadow-sm space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-[#3D5E50]">保存済みの15日ログ履歴</span>
+                        <button type="button" onclick="createNew15DayCycle()" class="px-2.5 py-1 rounded-lg bg-[#3D5E50] text-white text-xs font-bold">
+                            ＋ 新規15日ログ
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="c15-history-select" onchange="load15DayByKey(this.value)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-[#DFD9CE] bg-[#FAF9F6] text-xs font-bold"></select>
+                        <button type="button" onclick="deleteCurrent15DayCycle()" class="px-3 py-2 rounded-lg bg-red-50 text-red-600 border border-red-200 text-xs font-bold whitespace-nowrap">
+                            🗑️ 削除
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 1枚目：15日間のテーマ・目標・重点タスク -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#DFD9CE] shadow-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-[#EFECE6] pb-2">
+                        <h2 class="text-sm font-extrabold text-[#3D5E50]">【1枚目】15日間のテーマ・目標・タスク</h2>
+                        <span class="text-[11px] text-[#5A625E]">定期ログ（指針＆タスク）</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-[#5A625E] mb-1">開始日（ここから15日間自動生成）</label>
+                            <input type="date" id="c15-start-date" onchange="update15DayState()" class="w-full px-3 py-2 rounded-xl border border-[#DFD9CE] bg-[#FAF9F6] font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-[#5A625E] mb-1">ログ見出し</label>
+                            <input type="text" id="c15-title" oninput="update15DayState()" placeholder="15-DAY LOG // 01" class="w-full px-3 py-2 rounded-xl border border-[#DFD9CE] bg-[#FAF9F6]">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-[#5A625E] mb-1">今期のテーマ・目指す状態</label>
+                        <input type="text" id="c15-theme" oninput="update15DayState()" placeholder="例：日々の小さな発見を図とメモで残し、アイデアの種を育てる" class="w-full px-3 py-2 rounded-xl border border-[#DFD9CE] bg-[#FAF9F6]">
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="block text-xs font-bold text-[#5A625E]">15日間の目標・重点タスク（最大3つ）</label>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-black bg-[#1A1E1C] text-white px-2 py-1 rounded">01</span>
+                            <input type="text" id="c15-goal-1" oninput="update15DayState()" placeholder="目標・タスク 1" class="flex-1 px-3 py-1.5 rounded-lg border border-[#DFD9CE] bg-[#FAF9F6]">
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-black bg-[#1A1E1C] text-white px-2 py-1 rounded">02</span>
+                            <input type="text" id="c15-goal-2" oninput="update15DayState()" placeholder="目標・タスク 2" class="flex-1 px-3 py-1.5 rounded-lg border border-[#DFD9CE] bg-[#FAF9F6]">
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-black bg-[#1A1E1C] text-white px-2 py-1 rounded">03</span>
+                            <input type="text" id="c15-goal-3" oninput="update15DayState()" placeholder="目標・タスク 3" class="flex-1 px-3 py-1.5 rounded-lg border border-[#DFD9CE] bg-[#FAF9F6]">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-[#5A625E] mb-1">達成後のご褒美 / 楽しみ（任意）</label>
+                        <input type="text" id="c15-reward" oninput="update15DayState()" placeholder="例：お気に入りのカフェでゆっくり読書＆スケッチ" class="w-full px-3 py-1.5 rounded-lg border border-[#DFD9CE] bg-[#FAF9F6]">
+                    </div>
+                </div>
+
+                <!-- 2枚目：15日間の睡眠＆気分グラフ・ハビットトラッカー -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#DFD9CE] shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFECE6] pb-2">
+                        <h2 class="text-sm font-extrabold text-[#3D5E50]">【2枚目】睡眠＆気分チャート・ハビット</h2>
+                        <label class="inline-flex items-center gap-2 cursor-pointer bg-[#F4F1EA] px-3 py-1.5 rounded-xl border border-[#DFD9CE]">
+                            <input type="checkbox" id="c15-blank-tracker" onchange="update15DayState()" class="w-4 h-4 rounded text-[#3D5E50]">
+                            <span class="text-xs font-extrabold text-[#1A1E1C]">空欄フォーマットで出力（印刷後に手描き）</span>
+                        </label>
+                    </div>
+
+                    <div class="bg-[#FAF9F6] p-3 rounded-xl border border-[#EFECE6]">
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="c15-show-review" onchange="update15DayState()" checked class="w-4 h-4 rounded">
+                            <span class="text-xs font-extrabold text-[#1A1E1C]">1枚目の下部に「15日振り返り（CRAFT）」枠を付ける</span>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-bold text-[#5A625E] mb-1">習慣 1</label>
+                            <input type="text" id="c15-habit-1" oninput="update15DayState()" maxlength="3" placeholder="早寝" class="w-full px-2 py-1.5 rounded-lg border border-[#DFD9CE] bg-[#FAF9F6] font-bold text-center">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-[#5A625E] mb-1">習慣 2</label>
+                            <input type="text" id="c15-habit-2" oninput="update15DayState()" maxlength="3" placeholder="創作" class="w-full px-2 py-1.5 rounded-lg border border-[#DFD9CE] bg-[#FAF9F6] font-bold text-center">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-[#5A625E] mb-1">習慣 3</label>
+                            <input type="text" id="c15-habit-3" oninput="update15DayState()" maxlength="3" placeholder="運動" class="w-full px-2 py-1.5 rounded-lg border border-[#DFD9CE] bg-[#FAF9F6] font-bold text-center">
+                        </div>
+                    </div>
+
+                    <!-- デジタル入力モード時 -->
+                    <div id="c15-manual-grid-editor" class="hidden pt-1">
+                        <div class="max-h-72 overflow-y-auto border border-[#DFD9CE] rounded-xl">
+                            <table class="w-full text-xs text-left">
+                                <thead class="bg-[#F4F1EA] text-[#1A1E1C] sticky top-0">
+                                    <tr>
+                                        <th class="py-2 px-2">日付</th>
+                                        <th class="py-2 px-1.5 text-center">睡眠(h)</th>
+                                        <th class="py-2 px-1.5 text-center">気分(1-5)</th>
+                                        <th class="py-2 px-1.5 text-center">習1</th>
+                                        <th class="py-2 px-1.5 text-center">習2</th>
+                                        <th class="py-2 px-1.5 text-center">習3</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="c15-days-tbody" class="divide-y divide-[#EFECE6]"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===================================================== -->
+            <!-- ② デイリーログ（気づきメモ・感謝メモ・アイデアの種・図解余白） -->
+            <!-- ===================================================== -->
+            <div id="editor-daily" class="hidden space-y-4">
+                <div class="bg-white rounded-2xl p-4 border border-[#DFD9CE] shadow-sm space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <label class="text-xs font-extrabold text-[#B85D43]">記録日：</label>
+                            <input type="date" id="daily-date" onchange="changeDailyDate(this.value)" class="px-2.5 py-1.5 rounded-xl border border-[#DFD9CE] bg-[#FAF9F6] font-bold">
+                        </div>
+                        <button type="button" onclick="deleteCurrentDailyEntry()" class="px-3 py-2 rounded-lg bg-red-50 text-red-600 border border-red-200 text-xs font-bold">
+                            🗑️ この日の記録を削除
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-[#5A625E] whitespace-nowrap">履歴：</span>
+                        <select id="daily-history-select" onchange="changeDailyDate(this.value)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-[#DFD9CE] bg-[#FAF9F6] text-xs font-bold"></select>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#DFD9CE] shadow-sm space-y-4">
+                    <h2 class="text-sm font-extrabold text-[#B85D43] border-b border-[#EFECE6] pb-2">デイリーログ・ヘッダー</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-[#5A625E] mb-1">天気</label>
+                            <select id="daily-weather" onchange="updateDailyState()" class="w-full px-3 py-2 rounded-xl border border-[#DFD9CE] bg-[#FAF9F6]">
+                                <option value="☀ 晴れ">☀ 晴れ</option>
+                                <option value="⛅ くもり">⛅ くもり</option>
+                                <option value="☔ 雨">☔ 雨</option>
+                                <option value="❄ 雪">❄ 雪</option>
+                                <option value="□（手描き）">□ 空欄（手描き用）</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-[#5A625E] mb-1">今日の気分・エネルギー</label>
+                            <select id="daily-mood" onchange="updateDailyState()" class="w-full px-3 py-2 rounded-xl border border-[#DFD9CE] bg-[#FAF9F6]">
+                                <option value="5">★★★★★ (5 / 充実・最高)</option>
+                                <option value="4">★★★★☆ (4 / 良好)</option>
+                                <option value="3">★★★☆☆ (3 / ふつう)</option>
+                                <option value="2">★★☆☆☆ (2 / 少し疲れ)</option>
+                                <option value="1">★☆☆☆☆ (1 / 休息モード)</option>
+                                <option value="0">☆☆☆☆☆ (空欄・手描き)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#5A625E] mb-1">今日のテーマ / キーワード（任意）</label>
+                        <input type="text" id="daily-headline" oninput="updateDailyState()" placeholder="例：観察から見つけた小さな違和感とアイデア" class="w-full px-3 py-2 rounded-xl border border-[#DFD9CE] bg-[#FAF9F6]">
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#DFD9CE] shadow-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-[#EFECE6] pb-2">
+                        <h2 class="text-sm font-extrabold text-[#B85D43]">デイリーログ記録項目（Capture & Connect）</h2>
+                        <span class="text-[11px] text-[#5A625E]">見出し変更・ON/OFF可</span>
+                    </div>
+                    <div id="daily-blocks-container" class="space-y-3"></div>
+                    <div class="pt-2 border-t border-[#EFECE6]">
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="daily-sketch-box" onchange="updateDailyState()" checked class="w-4 h-4 rounded">
+                            <span class="text-xs font-extrabold text-[#1A1E1C]">下部に「手描き図解・チャート・スケッチ枠」を付ける</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===================================================== -->
+            <!-- ③ ラベル見出しモード                                   -->
+            <!-- ===================================================== -->
+            <div id="editor-label" class="hidden space-y-4">
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-[#DFD9CE] shadow-sm space-y-4">
+                    <h2 class="text-sm font-extrabold text-[#1A1E1C] border-b border-[#EFECE6] pb-2">見出し・インデックスラベル作成</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-[#5A625E] mb-1">対応テープ幅</label>
+                            <select id="label-width-select" onchange="updateLabelState()" class="w-full px-3 py-2 rounded-xl border border-[#DFD9CE] bg-[#FAF9F6] font-bold">
+                                <option value="25mm">25mm ラベル幅</option>
+                                <option value="15mm">15mm 極細テープ幅</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-[#5A625E] mb-1">フレームデザイン</label>
+                            <select id="label-style" onchange="updateLabelState()" class="w-full px-3 py-2 rounded-xl border border-[#DFD9CE] bg-[#FAF9F6]">
+                                <option value="double">二重枠</option>
+                                <option value="solid">太黒枠</option>
+                                <option value="minimal">上下ライン</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#5A625E] mb-1">サブタグ / 日付</label>
+                        <input type="text" id="label-sub" oninput="updateLabelState()" placeholder="CREATIVE JOURNALING // B5" class="w-full px-3 py-2 rounded-xl border border-[#DFD9CE] bg-[#FAF9F6]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#5A625E] mb-1">メイン見出しテキスト</label>
+                        <input type="text" id="label-main" oninput="updateLabelState()" placeholder="IDEA & REFLECTION" class="w-full px-3 py-2 rounded-xl border border-[#DFD9CE] bg-[#FAF9F6] font-bold">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 右カラム：文字サイズ・2枚分割設定＆プレビュー -->
+        <aside id="preview-section" class="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
+
+            <div class="bg-white rounded-2xl p-4 border border-[#DFD9CE] shadow-sm space-y-3.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold text-[#1A1E1C]">🔍 文字サイズ ＆ 2枚分割印刷設定</span>
+                    <span id="spec-badge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-[#1A1E1C] text-white">53mm連続紙 (印字幅48mm)</span>
+                </div>
+
+                <!-- 1枚 / 2枚分割 切替 -->
+                <div class="bg-[#F4F1EA] p-2.5 rounded-xl border border-[#DFD9CE] space-y-2">
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button type="button" id="split-btn-single" onclick="setSplitMode('single')" class="px-2.5 py-2 rounded-lg text-xs font-bold border transition bg-white text-[#5A625E] border-[#DFD9CE]">
+                            1枚にまとめる
+                        </button>
+                        <button type="button" id="split-btn-2sheet" onclick="setSplitMode('2sheet')" class="px-2.5 py-2 rounded-lg text-xs font-extrabold border transition bg-[#3D5E50] text-white border-[#3D5E50] shadow-sm">
+                            ✨ 2枚に分割（文字大）
+                        </button>
+                    </div>
+
+                    <!-- 2枚分割時の 1枚目 / 2枚目 切替ボタン -->
+                    <div id="sheet-selector-bar" class="grid grid-cols-2 gap-1.5 pt-1 border-t border-[#DFD9CE]">
+                        <button type="button" id="sheet-btn-1" onclick="setActiveSheet(1)" class="py-2 px-2 rounded-lg text-xs font-extrabold bg-[#1A1E1C] text-white shadow-sm">
+                            ① 1枚目を表示・保存
+                        </button>
+                        <button type="button" id="sheet-btn-2" onclick="setActiveSheet(2)" class="py-2 px-2 rounded-lg text-xs font-bold bg-white text-[#1A1E1C] border border-[#DFD9CE]">
+                            ② 2枚目を表示・保存
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 文字サイズ倍率 -->
+                <div>
+                    <label class="block text-[11px] font-bold text-[#5A625E] mb-1">文字の大きさ（Phomemo 53mm幅用）</label>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" onclick="setFontScale(1.0)" data-fscale="1.0" class="fscale-btn py-1.5 px-2 rounded-lg border text-xs font-bold border-[#DFD9CE] bg-[#FAF9F6]">
+                            標準
+                        </button>
+                        <button type="button" onclick="setFontScale(1.3)" data-fscale="1.3" class="fscale-btn py-1.5 px-2 rounded-lg border text-xs font-bold border-[#DFD9CE] bg-[#FAF9F6]">
+                            大きめ (1.3倍)
+                        </button>
+                        <button type="button" onclick="setFontScale(1.6)" data-fscale="1.6" class="fscale-btn py-1.5 px-2 rounded-lg border text-xs font-extrabold bg-[#1A1E1C] text-white border-[#1A1E1C]">
+                            特大 (1.6倍)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4つのM02S専用プリセット -->
+                <div class="grid grid-cols-4 gap-1.5">
+                    <button type="button" onclick="setPaperPreset('53mm')" data-preset="53mm" class="preset-btn px-2 py-1.5 rounded-xl border text-center transition bg-[#1A1E1C] text-white border-[#1A1E1C]">
+                        <div class="text-xs font-extrabold">53mm</div>
+                        <div class="text-[9px] opacity-80">連続ロール</div>
+                    </button>
+                    <button type="button" onclick="setPaperPreset('50mm')" data-preset="50mm" class="preset-btn px-2 py-1.5 rounded-xl border border-[#DFD9CE] bg-[#FAF9F6] text-center transition">
+                        <div class="text-xs font-extrabold">50mm</div>
+                        <div class="text-[9px] text-[#5A625E]">ラベル幅</div>
+                    </button>
+                    <button type="button" onclick="setPaperPreset('25mm')" data-preset="25mm" class="preset-btn px-2 py-1.5 rounded-xl border border-[#DFD9CE] bg-[#FAF9F6] text-center transition">
+                        <div class="text-xs font-extrabold">25mm</div>
+                        <div class="text-[9px] text-[#5A625E]">見出し幅</div>
+                    </button>
+                    <button type="button" onclick="setPaperPreset('15mm')" data-preset="15mm" class="preset-btn px-2 py-1.5 rounded-xl border border-[#DFD9CE] bg-[#FAF9F6] text-center transition">
+                        <div class="text-xs font-extrabold">15mm</div>
+                        <div class="text-[9px] text-[#5A625E]">極細テープ</div>
+                    </button>
+                </div>
+
+                <!-- カットガイド & プレビュー切替 -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#EFECE6]">
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input type="checkbox" id="opt-cut-guide" onchange="renderAll()" checked class="w-4 h-4 rounded text-[#1A1E1C]">
+                        <span class="text-xs font-bold text-[#1A1E1C]">上下カットガイド（✂）</span>
+                    </label>
+
+                    <div class="flex bg-[#EFECE6] p-0.5 rounded-lg border border-[#DFD9CE]">
+                        <button type="button" id="view-btn-single" onclick="setPreviewView('single')" class="px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-white text-[#1A1E1C] shadow-sm">
+                            単体プレビュー
+                        </button>
+                        <button type="button" id="view-btn-b5" onclick="setPreviewView('b5')" class="px-2.5 py-1 rounded-md text-[11px] font-extrabold text-[#5A625E]">
+                            B5貼付イメージ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 出力アクションボタン -->
+                <div class="pt-1">
+                    <button type="button" onclick="openSaveModal()" class="w-full py-3 px-4 rounded-xl bg-[#3D5E50] hover:bg-[#2E493E] text-white font-extrabold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                        <span>🖼️ 画像を保存する（iPhone長押し保存・共有対応）</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- プレビューキャンバス -->
+            <div id="print-area-container" class="bg-[#E5DFD3] rounded-2xl p-4 sm:p-5 border border-[#D2C9B8] shadow-inner flex flex-col items-center justify-center overflow-x-auto">
+                <div id="preview-single-wrapper" class="flex flex-col items-center">
+                    <div class="text-[11px] font-bold text-[#5A625E] mb-2.5 flex items-center gap-2">
+                        <span id="sheet-caption">【1枚目 / 2枚】プレビュー</span>
+                        <span id="pixel-dim-label" class="font-mono bg-white/80 px-1.5 py-0.5 rounded text-[10px]">1134 × --- px</span>
+                    </div>
+
+                    <div class="bg-white p-1.5 thermal-paper-shadow border-x border-[#D4D4D4] relative">
+                        <img id="output-preview-img" alt="Phomemo M02S 出力プレビュー" class="block max-w-full h-auto" style="width: 260px;">
+                    </div>
+                </div>
+
+                <div id="preview-b5-wrapper" class="hidden flex-col items-center w-full">
+                    <div class="text-[11px] font-bold text-[#5A625E] mb-2 text-center">
+                        B5ノート（182 × 257mm）に2枚並べて貼ったイメージ（右余白に図解・追記）
+                    </div>
+                    <div id="b5-page-canvas" class="b5-grid-bg relative border-2 border-[#B8B0A2] shadow-lg rounded-r-lg overflow-hidden" style="width: 310px; height: 438px; background-size: 8.5px 8.5px;">
+                        <div class="absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-black/10 to-transparent border-r border-[#D6CFC2]"></div>
+                        <div id="b5-placed-sheet" class="absolute top-6 left-5 bg-white shadow-md border border-black/30">
+                            <img id="b5-sheet-img" alt="B5貼付シート1" class="block w-full h-auto">
+                        </div>
+                        <div id="b5-placed-sheet-2" class="absolute top-6 bg-white shadow-md border border-black/30">
+                            <img id="b5-sheet-img-2" alt="B5貼付シート2" class="block w-full h-auto">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- スマホ下部固定バー -->
+    <div class="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[#DFD9CE] px-3 py-2.5 flex gap-2" style="padding-bottom: calc(10px + var(--safe-bottom));">
+        <button type="button" onclick="document.getElementById('preview-section').scrollIntoView({behavior:'smooth'})" class="flex-1 py-2.5 px-3 rounded-xl bg-[#EFECE6] text-[#1A1E1C] font-extrabold text-xs">
+            👀 プレビューへ移動
+        </button>
+        <button type="button" onclick="openSaveModal()" class="flex-1 py-2.5 px-3 rounded-xl bg-[#3D5E50] text-white font-extrabold text-xs">
+            🖼️ 画像保存 / 印刷用
+        </button>
+    </div>
+
+    <!-- iPhone/スマホ対応：画像長押し保存＆共有モーダル -->
+    <div id="export-modal" class="fixed inset-0 z-50 bg-black/70 hidden items-center justify-center p-4" onclick="if(event.target===this) closeSaveModal()">
+        <div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 text-center space-y-3 shadow-2xl">
+            <h3 class="text-base font-extrabold text-[#1A1E1C]" id="modal-sheet-title">📲 Phomemo M02S 印刷用画像</h3>
+            <p class="text-xs text-[#5A625E] leading-relaxed">
+                下の画像を<strong>長押し →「写真に保存」</strong>するか、共有ボタンから写真アプリへ保存してPhomemoアプリで印刷してください。
+            </p>
+            <div class="bg-[#F4F1EA] p-3 rounded-xl border border-dashed border-[#9CA3AF] flex justify-center">
+                <img id="modal-export-img" alt="保存用PNG画像" class="max-w-[240px] w-full h-auto shadow-md bg-white">
+            </div>
+            <div class="flex flex-col gap-2 pt-1">
+                <button type="button" onclick="shareCurrentImage()" class="w-full py-2.5 px-4 rounded-xl bg-[#3D5E50] text-white font-extrabold text-sm">
+                    📤 スマホ共有メニューを開く（写真に保存）
+                </button>
+                <button type="button" onclick="downloadDirectPNG()" class="w-full py-2.5 px-4 rounded-xl bg-[#1A1E1C] text-white font-bold text-xs">
+                    ⬇️ ファイルとして直接ダウンロード
+                </button>
+                <button type="button" onclick="closeSaveModal()" class="w-full py-2 px-4 rounded-xl bg-[#EFECE6] text-[#1A1E1C] font-bold text-xs">
+                    閉じる
                 </button>
             </div>
-        </div>
-
-        <!-- プレビューキャンバス -->
-        <div id="print-area-container" class="bg-[#E5DFD3] rounded-2xl p-4 sm:p-5 border border-[#D2C9B8] shadow-inner flex flex-col items-center justify-center overflow-x-auto">
-            <div id="preview-single-wrapper" class="flex flex-col items-center">
-                <div class="no-print text-[11px] font-bold text-[#5A625E] mb-2.5 flex items-center gap-2">
-                    <span id="sheet-caption">【1枚目 / 2枚】プレビュー</span>
-                    <span id="pixel-dim-label" class="font-mono bg-white/80 px-1.5 py-0.5 rounded text-[10px]">1134 × --- px</span>
-                </div>
-
-                <div class="bg-white p-1.5 thermal-paper-shadow border-x border-[#D4D4D4] relative">
-                    <img id="output-preview-img" alt="Phomemo M02S 出力プレビュー" class="block max-w-full h-auto" style="width: 260px;">
-                </div>
-            </div>
-
-            <div id="preview-b5-wrapper" class="hidden flex-col items-center w-full">
-                <div class="no-print text-[11px] font-bold text-[#5A625E] mb-2 text-center">
-                    B5ノート（182 × 257mm）に2枚並べて貼ったイメージ
-                </div>
-                <div id="b5-page-canvas" class="b5-grid-bg relative border-2 border-[#B8B0A2] shadow-lg rounded-r-lg overflow-hidden" style="width: 310px; height: 438px; background-size: 8.5px 8.5px;">
-                    <div class="absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-black/10 to-transparent border-r border-[#D6CFC2]"></div>
-                    <div id="b5-placed-sheet" class="absolute top-6 left-5 bg-white shadow-md border border-black/30">
-                        <img id="b5-sheet-img" alt="B5貼付シート1" class="block w-full h-auto">
-                    </div>
-                    <div id="b5-placed-sheet-2" class="absolute top-6 bg-white shadow-md border border-black/30">
-                        <img id="b5-sheet-img-2" alt="B5貼付シート2" class="block w-full h-auto">
-                    </div>
-                </div>
-            </div>
-        </div>
-    </aside>
-</main>
-
-<!-- iPhone/スマホ対応：画像長押し保存＆共有モーダル -->
-<div id="export-modal" class="no-print fixed inset-0 z-50 bg-black/70 hidden items-center justify-center p-4" onclick="if(event.target===this) closeSaveModal()">
-    <div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 text-center space-y-3 shadow-2xl">
-        <h3 class="text-base font-extrabold text-[#1A1E1C]" id="modal-sheet-title">📲 Phomemo M02S 印刷用画像</h3>
-        <p class="text-xs text-[#5A625E] leading-relaxed">
-            下の画像を<strong>長押し →「写真に保存」</strong>するか、共有ボタンから写真アプリへ保存してPhomemoアプリで印刷してください。
-        </p>
-        <div class="bg-[#F4F1EA] p-3 rounded-xl border border-dashed border-[#9CA3AF] flex justify-center">
-            <img id="modal-export-img" alt="保存用PNG画像" class="max-w-[240px] w-full h-auto shadow-md bg-white">
-        </div>
-        <div class="flex flex-col gap-2 pt-1">
-            <button onclick="shareCurrentImage()" class="w-full py-2.5 px-4 rounded-xl bg-[#3D5E50] text-white font-extrabold text-sm">
-                📤 スマホ共有メニューを開く（写真に保存）
-            </button>
-            <button onclick="downloadDirectPNG()" class="w-full py-2.5 px-4 rounded-xl bg-[#1A1E1C] text-white font-bold text-xs">
-                ⬇️ ファイルとして直接ダウンロード
-            </button>
-            <button onclick="closeSaveModal()" class="w-full py-2 px-4 rounded-xl bg-[#EFECE6] text-[#1A1E1C] font-bold text-xs">
-                閉じる
-            </button>
         </div>
     </div>
-</div>
 
-<canvas id="render-canvas" class="hidden"></canvas>
-<canvas id="render-canvas-2" class="hidden"></canvas>
+    <canvas id="render-canvas" class="hidden"></canvas>
+    <canvas id="render-canvas-2" class="hidden"></canvas>
 
-<script>
-    const STORAGE_KEY = 'creative_journal_m02s_b5_v3';
+    <script>
+        const STORAGE_KEY = 'creative_journal_book_m02s_b5_v2';
 
-    function getTodayStr() {
-        const now = new Date();
-        const y = now.getFullYear();
-        const m = String(now.getMonth() + 1).padStart(2, '0');
-        const d = String(now.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-    }
+        function getTodayStr() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
 
-    function createDefault15DayCycle(startDate) {
-        return {
-            startDate: startDate || getTodayStr(),
-            title: 'CYCLE 01 // 15-DAY',
-            theme: '余白をつくり、小さな発見をB5ノートに集める',
-            goals: [
-                '23:30までに布団に入り睡眠7時間を確保',
-                '1日1回、心が動いた瞬間を書き留める',
-                '朝のコーヒー時間にスマホを見ない'
-            ],
-            reward: 'お気に入りの喫茶店で読書＆ケーキ',
-            blankTracker: true,
-            spaciousRows: true,
-            showReview: true,
-            habit1: '早寝',
-            habit2: '創作',
-            habit3: '散歩',
-            daysData: Array.from({ length: 15 }, () => ({
-                sleep: '',
-                quality: 0,
-                h1: false,
-                h2: false,
-                h3: false
-            }))
+        function createDefault15DayCycle(startDate) {
+            return {
+                startDate: startDate || getTodayStr(),
+                title: '15-DAY LOG // 01',
+                theme: '日々の観察を図とメモで残し、アイデアの種を育てる',
+                goals: [
+                    '23:30までに就寝して7時間睡眠をキープする',
+                    '毎日1つ「気づき」と「感謝」を書き留める',
+                    '週末に15日ログを見返し図解でアイデアをつなぐ'
+                ],
+                reward: 'お気に入りの喫茶店でゆっくり読書＆スケッチ',
+                blankTracker: true,
+                showReview: true,
+                habit1: '早寝',
+                habit2: '創作',
+                habit3: '運動',
+                daysData: Array.from({ length: 15 }, () => ({
+                    sleep: '',
+                    mood: 0,
+                    h1: false,
+                    h2: false,
+                    h3: false
+                }))
+            };
+        }
+
+        function createDefaultDailyEntry(dateStr) {
+            return {
+                date: dateStr || getTodayStr(),
+                weather: '☀ 晴れ',
+                mood: '4',
+                headline: '観察から見つけた小さな違和感とアイデア',
+                sketchBox: true,
+                blocks: [
+                    {
+                        id: 'notice',
+                        enabled: true,
+                        label: '1. 気づきメモ / OBSERVATION & INSIGHT',
+                        content: '電車の中で見かけた広告のレイアウトがシンプルで伝わりやすかった。余白の使い方が鍵。'
+                    },
+                    {
+                        id: 'gratitude',
+                        enabled: true,
+                        label: '2. 感謝メモ / GRATITUDE LOG',
+                        content: '朝の静かなコーヒー時間と、新しいノートの書き心地に感謝。'
+                    },
+                    {
+                        id: 'idea',
+                        enabled: true,
+                        label: '3. アイデアの種 / IDEA SEEDS',
+                        content: '・15日ごとの記録を2枚に分けてB5に並べる\n・右余白に手描きチャートを足して思考を可視化する'
+                    },
+                    {
+                        id: 'next',
+                        enabled: true,
+                        label: '4. 明日試すこと / NEXT EXPERIMENT',
+                        content: '朝の5分で昨日の気づきメモに矢印を引いて関連づけてみる。'
+                    }
+                ]
+            };
+        }
+
+        let appState = {
+            mode: '15day',
+            paperPreset: '53mm',
+            previewView: 'single',
+            splitMode: '2sheet',
+            activeSheet: 1,
+            fontScale: 1.6,
+            cutGuide: true,
+            activeCycleId: 'cycle_default',
+            cycles: {
+                'cycle_default': createDefault15DayCycle(getTodayStr())
+            },
+            activeDailyDate: getTodayStr(),
+            dailies: {
+                [getTodayStr()]: createDefaultDailyEntry(getTodayStr())
+            },
+            label: {
+                width: '25mm',
+                style: 'double',
+                sub: 'CREATIVE JOURNALING // B5',
+                main: 'IDEA & REFLECTION'
+            }
         };
-    }
 
-    function createDefaultDailyEntry(dateStr) {
-        return {
-            date: dateStr || getTodayStr(),
-            weather: '☀ 晴れ',
-            mood: '4',
-            headline: '静かな朝と新しいアイデアの種',
-            sketchBox: false,
-            blocks: [
-                {
-                    id: 'highlight',
-                    enabled: true,
-                    label: '1. 今日のハイライト',
-                    content: 'B5ノートに貼るフォーマットを整理した。頭の中がすっと片付いた感覚。'
-                },
-                {
-                    id: 'creative',
-                    enabled: true,
-                    label: '2. アイデア・気づきの種',
-                    content: '2枚に分けて印刷すると文字が大きくて読みやすく、ノートへの貼り分けも楽しい。'
-                },
-                {
-                    id: 'feeling',
-                    enabled: true,
-                    label: '3. 感情のログ',
-                    content: '焦らず自分のペースで進められて、穏やかで心地よい充実感がある。'
-                },
-                {
-                    id: 'nextstep',
-                    enabled: true,
-                    label: '4. 明日への小さな一歩',
-                    content: '朝起きたら白湯を飲んで、まず15日トラッカーに睡眠時間を書き込む。'
+        function initApp() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('creative_journal_book_m02s_b5_v1');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState = {
+                        ...appState,
+                        ...parsed,
+                        splitMode: parsed.splitMode || '2sheet',
+                        fontScale: parsed.fontScale || 1.6,
+                        cycles: parsed.cycles && Object.keys(parsed.cycles).length ? parsed.cycles : appState.cycles,
+                        dailies: parsed.dailies && Object.keys(parsed.dailies).length ? parsed.dailies : appState.dailies,
+                        label: { ...appState.label, ...(parsed.label || {}) }
+                    };
                 }
-            ]
-        };
-    }
+            } catch (e) {}
 
-    let appState = {
-        mode: '15day',
-        paperPreset: '53mm',
-        previewView: 'single',
-        splitMode: '2sheet',  // デフォルトを「2枚分割（文字大）」に設定
-        activeSheet: 1,       // 1 or 2
-        fontScale: 1.6,       // デフォルトを「特大 (1.6倍)」に設定
-        cutGuide: true,
-        activeCycleId: 'cycle_default',
-        cycles: {
-            'cycle_default': createDefault15DayCycle(getTodayStr())
-        },
-        activeDailyDate: getTodayStr(),
-        dailies: {
-            [getTodayStr()]: createDefaultDailyEntry(getTodayStr())
-        },
-        label: {
-            width: '25mm',
-            style: 'double',
-            sub: 'CYCLE 01 // 15-DAY LOG',
-            main: 'CREATIVE JOURNALING'
-        }
-    };
-
-    function initApp() {
-        try {
-            const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('creative_journal_m02s_b5_v2');
-            if (raw) {
-                const parsed = JSON.parse(raw);
-                appState = {
-                    ...appState,
-                    ...parsed,
-                    splitMode: parsed.splitMode || '2sheet',
-                    fontScale: parsed.fontScale || 1.6,
-                    cycles: parsed.cycles && Object.keys(parsed.cycles).length ? parsed.cycles : appState.cycles,
-                    dailies: parsed.dailies && Object.keys(parsed.dailies).length ? parsed.dailies : appState.dailies,
-                    label: { ...appState.label, ...(parsed.label || {}) }
-                };
+            if (!appState.cycles[appState.activeCycleId]) {
+                appState.activeCycleId = Object.keys(appState.cycles)[0];
             }
-        } catch (e) {}
+            if (!appState.dailies[appState.activeDailyDate]) {
+                appState.dailies[appState.activeDailyDate] = createDefaultDailyEntry(appState.activeDailyDate);
+            }
 
-        if (!appState.cycles[appState.activeCycleId]) {
-            appState.activeCycleId = Object.keys(appState.cycles)[0];
+            refreshCycleHistoryDropdown();
+            refreshDailyHistoryDropdown();
+            syncInputsFromState();
+            setSplitMode(appState.splitMode, false);
+            setFontScale(appState.fontScale, false);
+            setPaperPreset(appState.paperPreset, false);
+            switchMode(appState.mode, false);
         }
-        if (!appState.dailies[appState.activeDailyDate]) {
-            appState.dailies[appState.activeDailyDate] = createDefaultDailyEntry(appState.activeDailyDate);
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                const el = document.getElementById('save-status-text');
+                if (el) el.textContent = '自動保存済み (' + new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ')';
+            } catch (e) {}
         }
 
-        refreshCycleHistoryDropdown();
-        refreshDailyHistoryDropdown();
-        syncInputsFromState();
-        setSplitMode(appState.splitMode, false);
-        setFontScale(appState.fontScale, false);
-        setPaperPreset(appState.paperPreset, false);
-        switchMode(appState.mode, false);
-    }
-
-    function saveState() {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-            const el = document.getElementById('save-status-text');
-            if (el) el.textContent = '自動保存済み (' + new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) + ')';
-        } catch (e) {}
-    }
-
-    function showToast(msg) {
-        const toast = document.getElementById('toast');
-        document.getElementById('toast-message').textContent = msg;
-        toast.classList.remove('translate-y-24', 'opacity-0');
-        setTimeout(() => toast.classList.add('translate-y-24', 'opacity-0'), 2600);
-    }
-
-    /* 分割モード & 文字サイズ設定 */
-    function setSplitMode(mode, shouldSave = true) {
-        appState.splitMode = mode;
-        const btn1 = document.getElementById('split-btn-single');
-        const btn2 = document.getElementById('split-btn-2sheet');
-        const bar = document.getElementById('sheet-selector-bar');
-
-        if (mode === '2sheet') {
-            btn2.className = 'px-2.5 py-2 rounded-lg text-xs font-extrabold border transition bg-[#3D5E50] text-white border-[#3D5E50] shadow-sm';
-            btn1.className = 'px-2.5 py-2 rounded-lg text-xs font-bold border transition bg-white text-[#5A625E] border-[#DFD9CE]';
-            bar.classList.remove('hidden');
-        } else {
-            btn1.className = 'px-2.5 py-2 rounded-lg text-xs font-extrabold border transition bg-[#3D5E50] text-white border-[#3D5E50] shadow-sm';
-            btn2.className = 'px-2.5 py-2 rounded-lg text-xs font-bold border transition bg-white text-[#5A625E] border-[#DFD9CE]';
-            bar.classList.add('hidden');
-            appState.activeSheet = 1;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => toast.classList.add('opacity-0'), 2500);
         }
-        setActiveSheet(appState.activeSheet, false);
-        if (shouldSave) saveState();
-        renderAll();
-    }
 
-    function setActiveSheet(num, shouldSave = true) {
-        appState.activeSheet = num;
-        const s1 = document.getElementById('sheet-btn-1');
-        const s2 = document.getElementById('sheet-btn-2');
-        if (num === 1) {
-            s1.className = 'py-2 px-2 rounded-lg text-xs font-extrabold bg-[#1A1E1C] text-white shadow-sm';
-            s2.className = 'py-2 px-2 rounded-lg text-xs font-bold bg-white text-[#1A1E1C] border border-[#DFD9CE]';
-        } else {
-            s2.className = 'py-2 px-2 rounded-lg text-xs font-extrabold bg-[#1A1E1C] text-white shadow-sm';
-            s1.className = 'py-2 px-2 rounded-lg text-xs font-bold bg-white text-[#1A1E1C] border border-[#DFD9CE]';
-        }
-        if (shouldSave) saveState();
-        renderAll();
-    }
+        function setSplitMode(mode, shouldSave = true) {
+            appState.splitMode = mode;
+            const btn1 = document.getElementById('split-btn-single');
+            const btn2 = document.getElementById('split-btn-2sheet');
+            const bar = document.getElementById('sheet-selector-bar');
 
-    function setFontScale(scale, shouldSave = true) {
-        appState.fontScale = scale;
-        document.querySelectorAll('.fscale-btn').forEach(btn => {
-            const val = parseFloat(btn.dataset.fscale);
-            if (Math.abs(val - scale) < 0.05) {
-                btn.className = 'fscale-btn py-1.5 px-2 rounded-lg border text-xs font-extrabold bg-[#1A1E1C] text-white border-[#1A1E1C]';
+            if (mode === '2sheet') {
+                btn2.className = 'px-2.5 py-2 rounded-lg text-xs font-extrabold border transition bg-[#3D5E50] text-white border-[#3D5E50] shadow-sm';
+                btn1.className = 'px-2.5 py-2 rounded-lg text-xs font-bold border transition bg-white text-[#5A625E] border-[#DFD9CE]';
+                bar.classList.remove('hidden');
             } else {
-                btn.className = 'fscale-btn py-1.5 px-2 rounded-lg border text-xs font-bold border-[#DFD9CE] bg-[#FAF9F6] text-[#1A1E1C]';
+                btn1.className = 'px-2.5 py-2 rounded-lg text-xs font-extrabold border transition bg-[#3D5E50] text-white border-[#3D5E50] shadow-sm';
+                btn2.className = 'px-2.5 py-2 rounded-lg text-xs font-bold border transition bg-white text-[#5A625E] border-[#DFD9CE]';
+                bar.classList.add('hidden');
+                appState.activeSheet = 1;
             }
-        });
-        if (shouldSave) saveState();
-        renderAll();
-    }
+            setActiveSheet(appState.activeSheet, false);
+            if (shouldSave) saveState();
+            renderAll();
+        }
 
-    function switchMode(mode, shouldSave = true) {
-        appState.mode = mode;
-        const tabs = {
-            '15day': document.getElementById('tab-15day'),
-            'daily': document.getElementById('tab-daily'),
-            'label': document.getElementById('tab-label')
-        };
-        const editors = {
-            '15day': document.getElementById('editor-15day'),
-            'daily': document.getElementById('editor-daily'),
-            'label': document.getElementById('editor-label')
-        };
-
-        Object.keys(tabs).forEach(k => {
-            if (k === mode) {
-                tabs[k].className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all bg-white text-[#1A1E1C] shadow-sm';
-                editors[k].classList.remove('hidden');
+        function setActiveSheet(num, shouldSave = true) {
+            appState.activeSheet = num;
+            const s1 = document.getElementById('sheet-btn-1');
+            const s2 = document.getElementById('sheet-btn-2');
+            if (num === 1) {
+                s1.className = 'py-2 px-2 rounded-lg text-xs font-extrabold bg-[#1A1E1C] text-white shadow-sm';
+                s2.className = 'py-2 px-2 rounded-lg text-xs font-bold bg-white text-[#1A1E1C] border border-[#DFD9CE]';
             } else {
-                tabs[k].className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-[#5A625E] hover:text-[#1A1E1C]';
-                editors[k].classList.add('hidden');
+                s2.className = 'py-2 px-2 rounded-lg text-xs font-extrabold bg-[#1A1E1C] text-white shadow-sm';
+                s1.className = 'py-2 px-2 rounded-lg text-xs font-bold bg-white text-[#1A1E1C] border border-[#DFD9CE]';
             }
-        });
-
-        if (mode === 'label' && (appState.paperPreset === '53mm' || appState.paperPreset === '50mm')) {
-            setPaperPreset(appState.label.width || '25mm', false);
-        } else if ((mode === '15day' || mode === 'daily') && (appState.paperPreset === '25mm' || appState.paperPreset === '15mm')) {
-            setPaperPreset('53mm', false);
+            if (shouldSave) saveState();
+            renderAll();
         }
 
-        if (shouldSave) saveState();
-        renderAll();
-    }
-
-    function setPaperPreset(preset, shouldSave = true) {
-        appState.paperPreset = preset;
-        const badgeMap = {
-            '53mm': '53mm連続紙 (印字幅48mm)',
-            '50mm': '50mmラベル (印字幅46mm)',
-            '25mm': '25mm細幅ラベル',
-            '15mm': '15mm極細テープ'
-        };
-        document.getElementById('spec-badge').textContent = badgeMap[preset] || preset;
-
-        document.querySelectorAll('.preset-btn').forEach(btn => {
-            if (btn.dataset.preset === preset) {
-                btn.className = 'preset-btn px-2 py-1.5 rounded-xl border text-center transition bg-[#1A1E1C] text-white border-[#1A1E1C]';
-            } else {
-                btn.className = 'preset-btn px-2 py-1.5 rounded-xl border border-[#DFD9CE] bg-[#FAF9F6] text-center transition text-[#1A1E1C]';
-            }
-        });
-
-        if (preset === '25mm' || preset === '15mm') {
-            appState.label.width = preset;
-            const sel = document.getElementById('label-width-select');
-            if (sel) sel.value = preset;
-        }
-
-        if (shouldSave) saveState();
-        renderAll();
-    }
-
-    function setPreviewView(view) {
-        appState.previewView = view;
-        const singleWrap = document.getElementById('preview-single-wrapper');
-        const b5Wrap = document.getElementById('preview-b5-wrapper');
-        const btnSingle = document.getElementById('view-btn-single');
-        const btnB5 = document.getElementById('view-btn-b5');
-
-        if (view === 'single') {
-            singleWrap.classList.remove('hidden');
-            b5Wrap.classList.add('hidden');
-            b5Wrap.classList.remove('flex');
-            btnSingle.className = 'px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-white text-[#1A1E1C] shadow-sm';
-            btnB5.className = 'px-2.5 py-1 rounded-md text-[11px] font-extrabold text-[#5A625E]';
-        } else {
-            singleWrap.classList.add('hidden');
-            b5Wrap.classList.remove('hidden');
-            b5Wrap.classList.add('flex');
-            btnB5.className = 'px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-white text-[#1A1E1C] shadow-sm';
-            btnSingle.className = 'px-2.5 py-1 rounded-md text-[11px] font-extrabold text-[#5A625E]';
-            updateB5SimulatorLayout();
-        }
-    }
-
-    function getCurrentCycle() { return appState.cycles[appState.activeCycleId]; }
-    function getCurrentDaily() { return appState.dailies[appState.activeDailyDate]; }
-
-    function syncInputsFromState() {
-        const c = getCurrentCycle();
-        document.getElementById('c15-start-date').value = c.startDate;
-        document.getElementById('c15-title').value = c.title;
-        document.getElementById('c15-theme').value = c.theme;
-        document.getElementById('c15-goal-1').value = c.goals[0] || '';
-        document.getElementById('c15-goal-2').value = c.goals[1] || '';
-        document.getElementById('c15-goal-3').value = c.goals[2] || '';
-        document.getElementById('c15-reward').value = c.reward || '';
-        document.getElementById('c15-blank-tracker').checked = c.blankTracker;
-        document.getElementById('c15-spacious-rows').checked = c.spaciousRows;
-        document.getElementById('c15-show-review').checked = c.showReview;
-        document.getElementById('c15-habit-1').value = c.habit1 || '';
-        document.getElementById('c15-habit-2').value = c.habit2 || '';
-        document.getElementById('c15-habit-3').value = c.habit3 || '';
-        render15DayTableEditor();
-
-        const d = getCurrentDaily();
-        document.getElementById('daily-date').value = d.date;
-        document.getElementById('daily-weather').value = d.weather;
-        document.getElementById('daily-mood').value = d.mood;
-        document.getElementById('daily-headline').value = d.headline;
-        document.getElementById('daily-sketch-box').checked = d.sketchBox;
-        renderDailyBlocksEditor();
-
-        document.getElementById('label-width-select').value = appState.label.width;
-        document.getElementById('label-style').value = appState.label.style;
-        document.getElementById('label-sub').value = appState.label.sub;
-        document.getElementById('label-main').value = appState.label.main;
-        document.getElementById('opt-cut-guide').checked = appState.cutGuide;
-    }
-
-    function update15DayState() {
-        const c = getCurrentCycle();
-        c.startDate = document.getElementById('c15-start-date').value || getTodayStr();
-        c.title = document.getElementById('c15-title').value;
-        c.theme = document.getElementById('c15-theme').value;
-        c.goals = [
-            document.getElementById('c15-goal-1').value,
-            document.getElementById('c15-goal-2').value,
-            document.getElementById('c15-goal-3').value
-        ];
-        c.reward = document.getElementById('c15-reward').value;
-        c.blankTracker = document.getElementById('c15-blank-tracker').checked;
-        c.spaciousRows = document.getElementById('c15-spacious-rows').checked;
-        c.showReview = document.getElementById('c15-show-review').checked;
-        c.habit1 = document.getElementById('c15-habit-1').value;
-        c.habit2 = document.getElementById('c15-habit-2').value;
-        c.habit3 = document.getElementById('c15-habit-3').value;
-
-        render15DayTableEditor();
-        refreshCycleHistoryDropdown();
-        saveState();
-        renderAll();
-    }
-
-    function get15DatesList(startDateStr) {
-        const base = new Date(startDateStr + 'T00:00:00');
-        const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
-        const list = [];
-        for (let i = 0; i < 15; i++) {
-            const d = new Date(base);
-            d.setDate(base.getDate() + i);
-            list.push({
-                index: i,
-                shortDate: `${d.getMonth() + 1}/${d.getDate()}`,
-                weekday: weekdays[d.getDay()]
+        function setFontScale(scale, shouldSave = true) {
+            appState.fontScale = scale;
+            document.querySelectorAll('.fscale-btn').forEach(btn => {
+                const val = parseFloat(btn.dataset.fscale);
+                if (Math.abs(val - scale) < 0.05) {
+                    btn.className = 'fscale-btn py-1.5 px-2 rounded-lg border text-xs font-extrabold bg-[#1A1E1C] text-white border-[#1A1E1C]';
+                } else {
+                    btn.className = 'fscale-btn py-1.5 px-2 rounded-lg border text-xs font-bold border-[#DFD9CE] bg-[#FAF9F6] text-[#1A1E1C]';
+                }
             });
+            if (shouldSave) saveState();
+            renderAll();
         }
-        return list;
-    }
 
-    function render15DayTableEditor() {
-        const c = getCurrentCycle();
-        const manualBox = document.getElementById('c15-manual-grid-editor');
-        if (c.blankTracker) { manualBox.classList.add('hidden'); return; }
-        manualBox.classList.remove('hidden');
+        function switchMode(mode, shouldSave = true) {
+            appState.mode = mode;
+            const tabs = {
+                '15day': document.getElementById('tab-15day'),
+                'daily': document.getElementById('tab-daily'),
+                'label': document.getElementById('tab-label')
+            };
+            const editors = {
+                '15day': document.getElementById('editor-15day'),
+                'daily': document.getElementById('editor-daily'),
+                'label': document.getElementById('editor-label')
+            };
 
-        const tbody = document.getElementById('c15-days-tbody');
-        const dates = get15DatesList(c.startDate);
-        tbody.innerHTML = dates.map((d, idx) => {
-            const row = c.daysData[idx] || { sleep: '', quality: 0, h1: false, h2: false, h3: false };
-            return `
-                <tr>
-                    <td class="py-1.5 px-2.5 font-bold whitespace-nowrap">${d.shortDate}(${d.weekday})</td>
-                    <td class="py-1.5 px-1.5 text-center">
-                        <input type="text" value="${escapeHtml(row.sleep)}" oninput="updateDayRow(${idx}, 'sleep', this.value)" placeholder="7.0" class="w-11 px-1 py-0.5 border border-[#DFD9CE] rounded text-center">
-                    </td>
-                    <td class="py-1.5 px-1.5 text-center">
-                        <select onchange="updateDayRow(${idx}, 'quality', Number(this.value))" class="border border-[#DFD9CE] rounded px-1 py-0.5 text-xs">
-                            <option value="0" ${row.quality == 0 ? 'selected' : ''}>-</option>
-                            <option value="5" ${row.quality == 5 ? 'selected' : ''}>★5</option>
-                            <option value="4" ${row.quality == 4 ? 'selected' : ''}>★4</option>
-                            <option value="3" ${row.quality == 3 ? 'selected' : ''}>★3</option>
-                            <option value="2" ${row.quality == 2 ? 'selected' : ''}>★2</option>
-                            <option value="1" ${row.quality == 1 ? 'selected' : ''}>★1</option>
-                        </select>
-                    </td>
-                    <td class="py-1.5 px-1.5 text-center"><input type="checkbox" ${row.h1 ? 'checked' : ''} onchange="updateDayRow(${idx}, 'h1', this.checked)"></td>
-                    <td class="py-1.5 px-1.5 text-center"><input type="checkbox" ${row.h2 ? 'checked' : ''} onchange="updateDayRow(${idx}, 'h2', this.checked)"></td>
-                    <td class="py-1.5 px-1.5 text-center"><input type="checkbox" ${row.h3 ? 'checked' : ''} onchange="updateDayRow(${idx}, 'h3', this.checked)"></td>
-                </tr>
-            `;
-        }).join('');
-    }
+            Object.keys(tabs).forEach(k => {
+                if (k === mode) {
+                    tabs[k].className = 'flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all bg-white text-[#1A1E1C] shadow-sm';
+                    editors[k].classList.remove('hidden');
+                } else {
+                    tabs[k].className = 'flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-[#5A625E]';
+                    editors[k].classList.add('hidden');
+                }
+            });
 
-    function updateDayRow(idx, field, val) {
-        getCurrentCycle().daysData[idx][field] = val;
-        saveState();
-        renderAll();
-    }
+            if (mode === 'label' && (appState.paperPreset === '53mm' || appState.paperPreset === '50mm')) {
+                setPaperPreset(appState.label.width || '25mm', false);
+            } else if ((mode === '15day' || mode === 'daily') && (appState.paperPreset === '25mm' || appState.paperPreset === '15mm')) {
+                setPaperPreset('53mm', false);
+            }
 
-    function refreshCycleHistoryDropdown() {
-        const sel = document.getElementById('c15-history-select');
-        sel.innerHTML = Object.keys(appState.cycles).map(id => {
-            const item = appState.cycles[id];
-            const label = `${item.startDate} (${item.title || '無題'})`;
-            return `<option value="${id}" ${id === appState.activeCycleId ? 'selected' : ''}>${escapeHtml(label)}</option>`;
-        }).join('');
-    }
+            if (shouldSave) saveState();
+            renderAll();
+        }
 
-    function load15DayByKey(id) {
-        if (appState.cycles[id]) {
-            appState.activeCycleId = id;
+        function setPaperPreset(preset, shouldSave = true) {
+            appState.paperPreset = preset;
+            const badgeMap = {
+                '53mm': '53mm連続紙 (印字幅48mm)',
+                '50mm': '50mmラベル (印字幅46mm)',
+                '25mm': '25mm細幅ラベル',
+                '15mm': '15mm極細テープ'
+            };
+            document.getElementById('spec-badge').textContent = badgeMap[preset] || preset;
+
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                if (btn.dataset.preset === preset) {
+                    btn.className = 'preset-btn px-2 py-1.5 rounded-xl border text-center transition bg-[#1A1E1C] text-white border-[#1A1E1C]';
+                } else {
+                    btn.className = 'preset-btn px-2 py-1.5 rounded-xl border border-[#DFD9CE] bg-[#FAF9F6] text-center transition text-[#1A1E1C]';
+                }
+            });
+
+            if (preset === '25mm' || preset === '15mm') {
+                appState.label.width = preset;
+                const sel = document.getElementById('label-width-select');
+                if (sel) sel.value = preset;
+            }
+
+            if (shouldSave) saveState();
+            renderAll();
+        }
+
+        function setPreviewView(view) {
+            appState.previewView = view;
+            const singleWrap = document.getElementById('preview-single-wrapper');
+            const b5Wrap = document.getElementById('preview-b5-wrapper');
+            const btnSingle = document.getElementById('view-btn-single');
+            const btnB5 = document.getElementById('view-btn-b5');
+
+            if (view === 'single') {
+                singleWrap.classList.remove('hidden');
+                b5Wrap.classList.add('hidden');
+                b5Wrap.classList.remove('flex');
+                btnSingle.className = 'px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-white text-[#1A1E1C] shadow-sm';
+                btnB5.className = 'px-2.5 py-1 rounded-md text-[11px] font-extrabold text-[#5A625E]';
+            } else {
+                singleWrap.classList.add('hidden');
+                b5Wrap.classList.remove('hidden');
+                b5Wrap.classList.add('flex');
+                btnB5.className = 'px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-white text-[#1A1E1C] shadow-sm';
+                btnSingle.className = 'px-2.5 py-1 rounded-md text-[11px] font-extrabold text-[#5A625E]';
+                updateB5SimulatorLayout();
+            }
+        }
+
+        function getCurrentCycle() { return appState.cycles[appState.activeCycleId]; }
+        function getCurrentDaily() { return appState.dailies[appState.activeDailyDate]; }
+
+        function syncInputsFromState() {
+            const c = getCurrentCycle();
+            document.getElementById('c15-start-date').value = c.startDate;
+            document.getElementById('c15-title').value = c.title;
+            document.getElementById('c15-theme').value = c.theme;
+            document.getElementById('c15-goal-1').value = c.goals[0] || '';
+            document.getElementById('c15-goal-2').value = c.goals[1] || '';
+            document.getElementById('c15-goal-3').value = c.goals[2] || '';
+            document.getElementById('c15-reward').value = c.reward || '';
+            document.getElementById('c15-blank-tracker').checked = c.blankTracker;
+            document.getElementById('c15-show-review').checked = c.showReview !== false;
+            document.getElementById('c15-habit-1').value = c.habit1 || '';
+            document.getElementById('c15-habit-2').value = c.habit2 || '';
+            document.getElementById('c15-habit-3').value = c.habit3 || '';
+            render15DayTableEditor();
+
+            const d = getCurrentDaily();
+            document.getElementById('daily-date').value = d.date;
+            document.getElementById('daily-weather').value = d.weather;
+            document.getElementById('daily-mood').value = d.mood;
+            document.getElementById('daily-headline').value = d.headline;
+            document.getElementById('daily-sketch-box').checked = d.sketchBox;
+            renderDailyBlocksEditor();
+
+            document.getElementById('label-width-select').value = appState.label.width;
+            document.getElementById('label-style').value = appState.label.style;
+            document.getElementById('label-sub').value = appState.label.sub;
+            document.getElementById('label-main').value = appState.label.main;
+            document.getElementById('opt-cut-guide').checked = appState.cutGuide;
+        }
+
+        function update15DayState() {
+            const c = getCurrentCycle();
+            c.startDate = document.getElementById('c15-start-date').value || getTodayStr();
+            c.title = document.getElementById('c15-title').value;
+            c.theme = document.getElementById('c15-theme').value;
+            c.goals = [
+                document.getElementById('c15-goal-1').value,
+                document.getElementById('c15-goal-2').value,
+                document.getElementById('c15-goal-3').value
+            ];
+            c.reward = document.getElementById('c15-reward').value;
+            c.blankTracker = document.getElementById('c15-blank-tracker').checked;
+            c.showReview = document.getElementById('c15-show-review').checked;
+            c.habit1 = document.getElementById('c15-habit-1').value;
+            c.habit2 = document.getElementById('c15-habit-2').value;
+            c.habit3 = document.getElementById('c15-habit-3').value;
+
+            render15DayTableEditor();
+            refreshCycleHistoryDropdown();
+            saveState();
+            renderAll();
+        }
+
+        function get15DatesList(startDateStr) {
+            const base = new Date(startDateStr + 'T00:00:00');
+            const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+            const list = [];
+            for (let i = 0; i < 15; i++) {
+                const d = new Date(base);
+                d.setDate(base.getDate() + i);
+                list.push({
+                    index: i,
+                    shortDate: `${d.getMonth() + 1}/${d.getDate()}`,
+                    weekday: weekdays[d.getDay()]
+                });
+            }
+            return list;
+        }
+
+        function render15DayTableEditor() {
+            const c = getCurrentCycle();
+            const manualBox = document.getElementById('c15-manual-grid-editor');
+            if (c.blankTracker) { manualBox.classList.add('hidden'); return; }
+            manualBox.classList.remove('hidden');
+
+            const tbody = document.getElementById('c15-days-tbody');
+            const dates = get15DatesList(c.startDate);
+            tbody.innerHTML = dates.map((d, idx) => {
+                const row = c.daysData[idx] || { sleep: '', mood: 0, h1: false, h2: false, h3: false };
+                return `
+                    <tr>
+                        <td class="py-1.5 px-2 font-bold whitespace-nowrap">${d.shortDate}(${d.weekday})</td>
+                        <td class="py-1.5 px-1.5 text-center">
+                            <input type="text" value="${escapeHtml(row.sleep)}" oninput="updateDayRow(${idx}, 'sleep', this.value)" placeholder="7.0" class="w-12 px-1 py-0.5 border border-[#DFD9CE] rounded text-center">
+                        </td>
+                        <td class="py-1.5 px-1.5 text-center">
+                            <select onchange="updateDayRow(${idx}, 'mood', Number(this.value))" class="border border-[#DFD9CE] rounded px-1.5 py-0.5 text-xs">
+                                <option value="0" ${row.mood == 0 ? 'selected' : ''}>-</option>
+                                <option value="5" ${row.mood == 5 ? 'selected' : ''}>5</option>
+                                <option value="4" ${row.mood == 4 ? 'selected' : ''}>4</option>
+                                <option value="3" ${row.mood == 3 ? 'selected' : ''}>3</option>
+                                <option value="2" ${row.mood == 2 ? 'selected' : ''}>2</option>
+                                <option value="1" ${row.mood == 1 ? 'selected' : ''}>1</option>
+                            </select>
+                        </td>
+                        <td class="py-1.5 px-1.5 text-center"><input type="checkbox" ${row.h1 ? 'checked' : ''} onchange="updateDayRow(${idx}, 'h1', this.checked)"></td>
+                        <td class="py-1.5 px-1.5 text-center"><input type="checkbox" ${row.h2 ? 'checked' : ''} onchange="updateDayRow(${idx}, 'h2', this.checked)"></td>
+                        <td class="py-1.5 px-1.5 text-center"><input type="checkbox" ${row.h3 ? 'checked' : ''} onchange="updateDayRow(${idx}, 'h3', this.checked)"></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function updateDayRow(idx, field, val) {
+            getCurrentCycle().daysData[idx][field] = val;
+            saveState();
+            renderAll();
+        }
+
+        function refreshCycleHistoryDropdown() {
+            const sel = document.getElementById('c15-history-select');
+            sel.innerHTML = Object.keys(appState.cycles).map(id => {
+                const item = appState.cycles[id];
+                const label = `${item.startDate} (${item.title || '無題'})`;
+                return `<option value="${id}" ${id === appState.activeCycleId ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+            }).join('');
+        }
+
+        function load15DayByKey(id) {
+            if (appState.cycles[id]) {
+                appState.activeCycleId = id;
+                syncInputsFromState();
+                saveState();
+                renderAll();
+            }
+        }
+
+        function createNew15DayCycle() {
+            const newId = 'cycle_' + Date.now();
+            appState.cycles[newId] = createDefault15DayCycle(getTodayStr());
+            appState.cycles[newId].title = 'NEW 15-DAY LOG';
+            appState.cycles[newId].theme = '';
+            appState.cycles[newId].goals = ['', '', ''];
+            appState.activeCycleId = newId;
+            refreshCycleHistoryDropdown();
+            syncInputsFromState();
+            saveState();
+            renderAll();
+            showToast('新しい15日ログを作成しました');
+        }
+
+        function deleteCurrent15DayCycle() {
+            const keys = Object.keys(appState.cycles);
+            if (keys.length <= 1) {
+                showToast('最後の1件は削除できません（空欄化をご利用ください）');
+                return;
+            }
+            if (!confirm('表示中の15日ログを削除しますか？')) return;
+            delete appState.cycles[appState.activeCycleId];
+            appState.activeCycleId = Object.keys(appState.cycles)[0];
+            refreshCycleHistoryDropdown();
+            syncInputsFromState();
+            saveState();
+            renderAll();
+            showToast('🗑️ 15日ログを削除しました');
+        }
+
+        function changeDailyDate(dateStr) {
+            if (!dateStr) return;
+            appState.activeDailyDate = dateStr;
+            if (!appState.dailies[dateStr]) {
+                appState.dailies[dateStr] = createDefaultDailyEntry(dateStr);
+                appState.dailies[dateStr].headline = '';
+                appState.dailies[dateStr].blocks.forEach(b => b.content = '');
+            }
+            refreshDailyHistoryDropdown();
             syncInputsFromState();
             saveState();
             renderAll();
         }
-    }
 
-    function createNew15DayCycle() {
-        const newId = 'cycle_' + Date.now();
-        appState.cycles[newId] = createDefault15DayCycle(getTodayStr());
-        appState.cycles[newId].title = 'NEW 15-DAY';
-        appState.cycles[newId].theme = '';
-        appState.cycles[newId].goals = ['', '', ''];
-        appState.activeCycleId = newId;
-        refreshCycleHistoryDropdown();
-        syncInputsFromState();
-        saveState();
-        renderAll();
-        showToast('新しい15日サイクルを作成しました');
-    }
-
-    function deleteCurrent15DayCycle() {
-        const keys = Object.keys(appState.cycles);
-        if (keys.length <= 1) {
-            showToast('最後の1件は削除できません（空欄化をご利用ください）');
-            return;
+        function refreshDailyHistoryDropdown() {
+            const sel = document.getElementById('daily-history-select');
+            const keys = Object.keys(appState.dailies).sort().reverse();
+            sel.innerHTML = keys.map(d => {
+                const item = appState.dailies[d];
+                const titlePreview = item.headline ? ` : ${item.headline.slice(0, 10)}` : '';
+                return `<option value="${d}" ${d === appState.activeDailyDate ? 'selected' : ''}>${d}${escapeHtml(titlePreview)}</option>`;
+            }).join('');
         }
-        if (!confirm('表示中の15日サイクルを削除しますか？')) return;
-        delete appState.cycles[appState.activeCycleId];
-        appState.activeCycleId = Object.keys(appState.cycles)[0];
-        refreshCycleHistoryDropdown();
-        syncInputsFromState();
-        saveState();
-        renderAll();
-        showToast('15日サイクルを削除しました');
-    }
 
-    function changeDailyDate(dateStr) {
-        if (!dateStr) return;
-        appState.activeDailyDate = dateStr;
-        if (!appState.dailies[dateStr]) {
-            appState.dailies[dateStr] = createDefaultDailyEntry(dateStr);
-            appState.dailies[dateStr].headline = '';
-            appState.dailies[dateStr].blocks.forEach(b => b.content = '');
+        function deleteCurrentDailyEntry() {
+            const keys = Object.keys(appState.dailies);
+            if (keys.length <= 1) {
+                showToast('最後の1件は削除できません（空欄化をご利用ください）');
+                return;
+            }
+            if (!confirm(`${appState.activeDailyDate} の記録を削除しますか？`)) return;
+            delete appState.dailies[appState.activeDailyDate];
+            appState.activeDailyDate = Object.keys(appState.dailies).sort().reverse()[0];
+            refreshDailyHistoryDropdown();
+            syncInputsFromState();
+            saveState();
+            renderAll();
+            showToast('🗑️ 選択した日の記録を削除しました');
         }
-        refreshDailyHistoryDropdown();
-        syncInputsFromState();
-        saveState();
-        renderAll();
-    }
 
-    function refreshDailyHistoryDropdown() {
-        const sel = document.getElementById('daily-history-select');
-        const keys = Object.keys(appState.dailies).sort().reverse();
-        sel.innerHTML = keys.map(d => {
-            const item = appState.dailies[d];
-            const titlePreview = item.headline ? ` : ${item.headline.slice(0, 10)}` : '';
-            return `<option value="${d}" ${d === appState.activeDailyDate ? 'selected' : ''}>${d}${escapeHtml(titlePreview)}</option>`;
-        }).join('');
-    }
-
-    function deleteCurrentDailyEntry() {
-        const keys = Object.keys(appState.dailies);
-        if (keys.length <= 1) {
-            showToast('最後の1件は削除できません（空欄化をご利用ください）');
-            return;
+        function resetAllData() {
+            if (!confirm('保存されているすべての15日ログ・デイリーログを削除して初期化しますか？\n（必要な場合は先に「JSON保存」を押してください）')) return;
+            localStorage.removeItem(STORAGE_KEY);
+            localStorage.removeItem('creative_journal_book_m02s_b5_v1');
+            appState.cycles = { 'cycle_default': createDefault15DayCycle(getTodayStr()) };
+            appState.activeCycleId = 'cycle_default';
+            appState.dailies = { [getTodayStr()]: createDefaultDailyEntry(getTodayStr()) };
+            appState.activeDailyDate = getTodayStr();
+            refreshCycleHistoryDropdown();
+            refreshDailyHistoryDropdown();
+            syncInputsFromState();
+            saveState();
+            renderAll();
+            showToast('⚠️ 全データを初期化しました');
         }
-        if (!confirm(`${appState.activeDailyDate} の記録を削除しますか？`)) return;
-        delete appState.dailies[appState.activeDailyDate];
-        appState.activeDailyDate = Object.keys(appState.dailies).sort().reverse()[0];
-        refreshDailyHistoryDropdown();
-        syncInputsFromState();
-        saveState();
-        renderAll();
-        showToast('選択した日の記録を削除しました');
-    }
 
-    function renderDailyBlocksEditor() {
-        const d = getCurrentDaily();
-        const container = document.getElementById('daily-blocks-container');
-        container.innerHTML = d.blocks.map((b, idx) => `
-            <div class="p-3 rounded-xl border ${b.enabled ? 'border-[#DFD9CE] bg-[#FAF9F6]' : 'border-dashed border-[#DFD9CE] bg-gray-50 opacity-60'}">
-                <div class="flex items-center gap-2 mb-1.5">
-                    <input type="checkbox" ${b.enabled ? 'checked' : ''} onchange="toggleDailyBlock(${idx}, this.checked)" class="rounded text-[#B85D43]">
-                    <input type="text" value="${escapeHtml(b.label)}" oninput="updateDailyBlockLabel(${idx}, this.value)" class="flex-1 bg-transparent font-extrabold text-xs text-[#1A1E1C] focus:outline-none">
+        function renderDailyBlocksEditor() {
+            const d = getCurrentDaily();
+            const container = document.getElementById('daily-blocks-container');
+            container.innerHTML = d.blocks.map((b, idx) => `
+                <div class="p-3 rounded-xl border ${b.enabled ? 'border-[#DFD9CE] bg-[#FAF9F6]' : 'border-dashed border-[#DFD9CE] bg-gray-50 opacity-60'}">
+                    <div class="flex items-center gap-2 mb-1.5">
+                        <input type="checkbox" ${b.enabled ? 'checked' : ''} onchange="toggleDailyBlock(${idx}, this.checked)" class="w-4 h-4 rounded">
+                        <input type="text" value="${escapeHtml(b.label)}" oninput="updateDailyBlockLabel(${idx}, this.value)" class="flex-1 bg-transparent font-extrabold text-xs text-[#1A1E1C] focus:outline-none">
+                    </div>
+                    <textarea rows="2" oninput="updateDailyBlockContent(${idx}, this.value)" placeholder="内容を入力（空欄なら手描き横罫線が出力されます）" class="w-full px-3 py-2 rounded-lg border border-[#DFD9CE] bg-white focus:outline-none">${escapeHtml(b.content)}</textarea>
                 </div>
-                <textarea rows="2" oninput="updateDailyBlockContent(${idx}, this.value)" placeholder="内容を入力（空欄なら手描き横罫線が出力されます）" class="w-full px-3 py-2 rounded-lg border border-[#DFD9CE] bg-white text-base focus:outline-none">${escapeHtml(b.content)}</textarea>
-            </div>
-        `).join('');
-    }
+            `).join('');
+        }
 
-    function updateDailyState() {
-        const d = getCurrentDaily();
-        d.weather = document.getElementById('daily-weather').value;
-        d.mood = document.getElementById('daily-mood').value;
-        d.headline = document.getElementById('daily-headline').value;
-        d.sketchBox = document.getElementById('daily-sketch-box').checked;
-        refreshDailyHistoryDropdown();
-        saveState();
-        renderAll();
-    }
+        function updateDailyState() {
+            const d = getCurrentDaily();
+            d.weather = document.getElementById('daily-weather').value;
+            d.mood = document.getElementById('daily-mood').value;
+            d.headline = document.getElementById('daily-headline').value;
+            d.sketchBox = document.getElementById('daily-sketch-box').checked;
+            refreshDailyHistoryDropdown();
+            saveState();
+            renderAll();
+        }
 
-    function toggleDailyBlock(idx, checked) {
-        getCurrentDaily().blocks[idx].enabled = checked;
-        renderDailyBlocksEditor();
-        saveState();
-        renderAll();
-    }
+        function toggleDailyBlock(idx, checked) {
+            getCurrentDaily().blocks[idx].enabled = checked;
+            renderDailyBlocksEditor();
+            saveState();
+            renderAll();
+        }
 
-    function updateDailyBlockLabel(idx, val) {
-        getCurrentDaily().blocks[idx].label = val;
-        saveState();
-        renderAll();
-    }
+        function updateDailyBlockLabel(idx, val) {
+            getCurrentDaily().blocks[idx].label = val;
+            saveState();
+            renderAll();
+        }
 
-    function updateDailyBlockContent(idx, val) {
-        getCurrentDaily().blocks[idx].content = val;
-        saveState();
-        renderAll();
-    }
+        function updateDailyBlockContent(idx, val) {
+            getCurrentDaily().blocks[idx].content = val;
+            saveState();
+            renderAll();
+        }
 
-    function updateLabelState() {
-        appState.label.width = document.getElementById('label-width-select').value;
-        appState.label.style = document.getElementById('label-style').value;
-        appState.label.sub = document.getElementById('label-sub').value;
-        appState.label.main = document.getElementById('label-main').value;
-        setPaperPreset(appState.label.width, false);
-        saveState();
-        renderAll();
-    }
+        function updateLabelState() {
+            appState.label.width = document.getElementById('label-width-select').value;
+            appState.label.style = document.getElementById('label-style').value;
+            appState.label.sub = document.getElementById('label-sub').value;
+            appState.label.main = document.getElementById('label-main').value;
+            setPaperPreset(appState.label.width, false);
+            saveState();
+            renderAll();
+        }
 
-    function escapeHtml(str) {
-        if (!str) return '';
-        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
 
-    // =====================================================================
-    // Phomemo M02S 300dpi 高精細Canvas描画エンジン（大型フォント・2枚分割対応）
-    // =====================================================================
-    const FONT_SANS = '"Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif';
-    const FONT_MONO = '"SFMono-Regular", "Consolas", "Menlo", monospace';
+        // =====================================================================
+        // Phomemo M02S 300dpi 高精細Canvas描画エンジン
+        // =====================================================================
+        const FONT_SANS = '-apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif';
+        const FONT_MONO = '"SFMono-Regular", "Consolas", "Menlo", monospace';
 
-    function wrapTextLines(ctx, text, maxWidth) {
-        if (!text) return [];
-        const paragraphs = String(text).split('\n');
-        const lines = [];
-        for (const para of paragraphs) {
-            if (para === '') { lines.push(''); continue; }
-            let currentLine = '';
-            for (let i = 0; i < para.length; i++) {
-                const ch = para[i];
-                const testLine = currentLine + ch;
-                if (ctx.measureText(testLine).width > maxWidth && currentLine !== '') {
-                    lines.push(currentLine);
-                    currentLine = ch;
-                } else {
-                    currentLine = testLine;
+        function wrapTextLines(ctx, text, maxWidth) {
+            if (!text) return [];
+            const paragraphs = String(text).split('\n');
+            const lines = [];
+            for (const para of paragraphs) {
+                if (para === '') { lines.push(''); continue; }
+                let currentLine = '';
+                for (let i = 0; i < para.length; i++) {
+                    const ch = para[i];
+                    const testLine = currentLine + ch;
+                    if (ctx.measureText(testLine).width > maxWidth && currentLine !== '') {
+                        lines.push(currentLine);
+                        currentLine = ch;
+                    } else {
+                        currentLine = testLine;
+                    }
                 }
+                if (currentLine !== '') lines.push(currentLine);
             }
-            if (currentLine !== '') lines.push(currentLine);
-        }
-        return lines;
-    }
-
-    function drawCutGuide(ctx, width, y, isTop) {
-        ctx.save();
-        ctx.strokeStyle = '#000000';
-        ctx.lineWidth = 4;
-        ctx.setLineDash([16, 12]);
-        ctx.beginPath();
-        ctx.moveTo(16, y);
-        ctx.lineTo(width - 16, y);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        ctx.fillStyle = '#000000';
-        ctx.font = `bold 26px ${FONT_MONO}`;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('✂ CUT HERE', 20, isTop ? y - 18 : y + 18);
-        ctx.restore();
-    }
-
-    function renderAll() {
-        appState.cutGuide = document.getElementById('opt-cut-guide').checked;
-        const canvas1 = document.getElementById('render-canvas');
-        const canvas2 = document.getElementById('render-canvas-2');
-        const ctx1 = canvas1.getContext('2d');
-        const ctx2 = canvas2.getContext('2d');
-
-        const widthMap = { '53mm': 1134, '50mm': 1086, '25mm': 520, '15mm': 320 };
-        const W = widthMap[appState.paperPreset] || 1134;
-        const is2Sheet = appState.splitMode === '2sheet' && (appState.mode === '15day' || appState.mode === 'daily');
-
-        // 1枚目と2枚目を両方レンダリング（B5シミュレーター表示用）
-        if (appState.mode === '15day') {
-            if (is2Sheet) {
-                render15DayGoalsSheet(canvas1, ctx1, W);
-                render15DayTrackerSheet(canvas2, ctx2, W);
-            } else {
-                render15DayGoalsSheet(canvas1, ctx1, W, true); // 1枚統合
-            }
-        } else if (appState.mode === 'daily') {
-            if (is2Sheet) {
-                renderDailySheetPart(canvas1, ctx1, W, 1);
-                renderDailySheetPart(canvas2, ctx2, W, 2);
-            } else {
-                renderDailySheetPart(canvas1, ctx1, W, 0); // 1枚統合
-            }
-        } else {
-            renderLabelToCanvas(canvas1, ctx1, W);
+            return lines;
         }
 
-        const activeCanvas = (is2Sheet && appState.activeSheet === 2) ? canvas2 : canvas1;
-        const dataUrl = activeCanvas.toDataURL('image/png');
-        const previewImg = document.getElementById('output-preview-img');
-        previewImg.src = dataUrl;
-
-        previewImg.style.width = appState.paperPreset === '15mm' ? '130px'
-            : appState.paperPreset === '25mm' ? '170px' : '260px';
-
-        const caption = document.getElementById('sheet-caption');
-        if (is2Sheet) {
-            caption.textContent = appState.activeSheet === 1
-                ? '【1枚目 / 2枚】テーマ・目標シート'
-                : '【2枚目 / 2枚】睡眠＆習慣トラッカー';
-            if (appState.mode === 'daily') {
-                caption.textContent = appState.activeSheet === 1
-                    ? '【1枚目 / 2枚】デイリー前半'
-                    : '【2枚目 / 2枚】デイリー後半';
-            }
-        } else {
-            caption.textContent = '【1枚出力】プレビュー';
-        }
-
-        document.getElementById('pixel-dim-label').textContent = `${activeCanvas.width} × ${activeCanvas.height} px`;
-
-        // B5シミュレーター反映
-        document.getElementById('b5-sheet-img').src = canvas1.toDataURL('image/png');
-        const b5Img2 = document.getElementById('b5-sheet-img-2');
-        const b5Wrap2 = document.getElementById('b5-placed-sheet-2');
-        if (is2Sheet) {
-            b5Wrap2.classList.remove('hidden');
-            b5Img2.src = canvas2.toDataURL('image/png');
-        } else {
-            b5Wrap2.classList.add('hidden');
-        }
-        updateB5SimulatorLayout();
-    }
-
-    // ①-A 15日サイクル：目標シート（または1枚統合）
-    function render15DayGoalsSheet(canvas, ctx, W, includeTracker = false) {
-        const c = getCurrentCycle();
-        const fs = appState.fontScale || 1.6;
-        const pad = 28;
-        const innerW = W - pad * 2;
-        const dates = get15DatesList(c.startDate);
-        const periodStr = `${dates[0].shortDate}-${dates[14].shortDate}`;
-
-        const fTitle = Math.round(30 * fs);
-        const fTheme = Math.round(36 * fs);
-        const fHead = Math.round(28 * fs);
-        const fBody = Math.round(32 * fs);
-
-        // 高さ計測
-        let y = appState.cutGuide ? 68 : 28;
-        y += fTitle + 18;
-        ctx.font = `bold ${fTheme}px ${FONT_SANS}`;
-        const themeLines = c.theme ? wrapTextLines(ctx, c.theme, innerW) : ['____________________'];
-        y += themeLines.length * (fTheme * 1.32) + 34;
-
-        y += fHead + 28;
-        ctx.font = `bold ${fBody}px ${FONT_SANS}`;
-        const goalBlocks = c.goals.map(g => g.trim() ? wrapTextLines(ctx, g.trim(), innerW - 96) : ['']);
-        goalBlocks.forEach(lines => {
-            y += Math.max(1, lines.length) * (fBody * 1.35) + 28;
-        });
-
-        if (c.reward && c.reward.trim()) {
-            ctx.font = `bold ${Math.round(26 * fs)}px ${FONT_SANS}`;
-            const rewLines = wrapTextLines(ctx, `★ご褒美: ${c.reward.trim()}`, innerW - 32);
-            y += rewLines.length * (26 * fs * 1.3) + 24;
-        }
-        y += 32;
-
-        if (includeTracker) {
-            const rowH = c.spaciousRows ? 156 : 116;
-            y += 56 + 52 + rowH * 15 + 30;
-        }
-
-        if (c.showReview) {
-            y += 320;
-        }
-
-        y += 54 + (appState.cutGuide ? 60 : 24);
-
-        canvas.width = W;
-        canvas.height = Math.round(y);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, W, canvas.height);
-
-        let curY = 28;
-        if (appState.cutGuide) {
-            drawCutGuide(ctx, W, 38, true);
-            curY = 72;
-        }
-
-        // ヘッダー反転黒帯
-        const bannerH = fTitle + 28;
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(pad, curY, innerW, bannerH);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = `bold ${fTitle}px ${FONT_MONO}`;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText((c.title || '15-DAY').slice(0, 14), pad + 16, curY + bannerH / 2);
-        ctx.textAlign = 'right';
-        ctx.fillText(periodStr, W - pad - 16, curY + bannerH / 2);
-        curY += bannerH + 22;
-
-        // メインテーマ
-        ctx.fillStyle = '#000000';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'top';
-        ctx.font = `bold ${fTheme}px ${FONT_SANS}`;
-        themeLines.forEach(line => {
-            ctx.fillText(line, pad, curY);
-            curY += Math.round(fTheme * 1.32);
-        });
-
-        curY += 10;
-        ctx.fillRect(pad, curY, innerW, 8);
-        curY += 24;
-
-        // 重点アクション枠
-        const boxStartY = curY;
-        let boxY = curY + 18;
-        ctx.font = `bold ${fHead}px ${FONT_SANS}`;
-        ctx.fillText('■ FOCUS GOALS / 重点目標', pad + 18, boxY);
-        boxY += Math.round(fHead * 1.45);
-
-        goalBlocks.forEach((lines, idx) => {
-            const badgeSize = Math.round(34 * Math.min(fs, 1.35));
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(pad + 18, boxY + 4, badgeSize + 14, badgeSize);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = `bold ${Math.round(badgeSize * 0.72)}px ${FONT_MONO}`;
-            ctx.textAlign = 'center';
-            ctx.fillText(`0${idx + 1}`, pad + 18 + (badgeSize + 14) / 2, boxY + 9);
-            ctx.textAlign = 'left';
-
-            ctx.fillStyle = '#000000';
-            const textX = pad + 18 + badgeSize + 28;
-            if (lines[0] === '') {
-                ctx.lineWidth = 4;
-                ctx.beginPath();
-                ctx.moveTo(textX, boxY + fBody + 6);
-                ctx.lineTo(W - pad - 18, boxY + fBody + 6);
-                ctx.stroke();
-                boxY += Math.round(fBody * 1.6);
-            } else {
-                ctx.font = `bold ${fBody}px ${FONT_SANS}`;
-                lines.forEach(l => {
-                    ctx.fillText(l, textX, boxY);
-                    boxY += Math.round(fBody * 1.35);
-                });
-                boxY += 16;
-            }
-        });
-
-        if (c.reward && c.reward.trim()) {
+        function drawCutGuide(ctx, width, y, isTop) {
+            ctx.save();
             ctx.strokeStyle = '#000000';
-            ctx.lineWidth = 3;
+            ctx.lineWidth = 4;
+            ctx.setLineDash([16, 12]);
             ctx.beginPath();
-            ctx.moveTo(pad + 18, boxY);
-            ctx.lineTo(W - pad - 18, boxY);
+            ctx.moveTo(16, y);
+            ctx.lineTo(width - 16, y);
             ctx.stroke();
-            boxY += 16;
-            const fRew = Math.round(26 * fs);
-            ctx.font = `bold ${fRew}px ${FONT_SANS}`;
-            const rewLines = wrapTextLines(ctx, `★ご褒美: ${c.reward.trim()}`, innerW - 36);
-            rewLines.forEach(rl => {
-                ctx.fillText(rl, pad + 18, boxY);
-                boxY += Math.round(fRew * 1.32);
-            });
-        }
-
-        ctx.strokeStyle = '#000000';
-        ctx.lineWidth = 5;
-        ctx.strokeRect(pad, boxStartY, innerW, boxY - boxStartY + 12);
-        curY = boxY + 34;
-
-        if (includeTracker) {
-            curY = drawTrackerTableBlock(ctx, W, pad, innerW, curY, c, dates);
-        }
-
-        if (c.showReview) {
-            const revH = 290;
-            ctx.strokeStyle = '#000000';
-            ctx.lineWidth = 5;
-            ctx.strokeRect(pad, curY, innerW, revH);
-            ctx.fillStyle = '#000000';
-            ctx.font = `bold ${fHead}px ${FONT_SANS}`;
-            ctx.fillText('■ 15-DAY REVIEW / 振り返り', pad + 18, curY + 18);
-
-            ctx.lineWidth = 3;
-            ctx.setLineDash([10, 10]);
-            for (let l = 1; l <= 3; l++) {
-                const ly = curY + 64 + l * 64;
-                ctx.beginPath();
-                ctx.moveTo(pad + 18, ly);
-                ctx.lineTo(W - pad - 18, ly);
-                ctx.stroke();
-            }
             ctx.setLineDash([]);
-            curY += revH + 24;
-        }
 
-        ctx.fillStyle = '#000000';
-        ctx.font = `bold 24px ${FONT_MONO}`;
-        ctx.fillText('SHEET 1/2 // GOALS', pad, curY);
-        ctx.textAlign = 'right';
-        ctx.fillText('M02S × B5', W - pad, curY);
-        curY += 40;
-
-        if (appState.cutGuide) {
-            drawCutGuide(ctx, W, curY + 16, false);
-        }
-    }
-
-    // ①-B 15日サイクル：2枚目専用 睡眠＆習慣トラッカー（特大文字・高視認性）
-    function render15DayTrackerSheet(canvas, ctx, W) {
-        const c = getCurrentCycle();
-        const pad = 26;
-        const innerW = W - pad * 2;
-        const dates = get15DatesList(c.startDate);
-        const periodStr = `${dates[0].shortDate}-${dates[14].shortDate}`;
-
-        const headerH = 64;
-        const rowH = c.spaciousRows ? 168 : 126;
-        const totalH = (appState.cutGuide ? 72 : 28) + 74 + 54 + headerH + rowH * 15 + 64 + (appState.cutGuide ? 60 : 24);
-
-        canvas.width = W;
-        canvas.height = Math.round(totalH);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, W, canvas.height);
-
-        let curY = 28;
-        if (appState.cutGuide) {
-            drawCutGuide(ctx, W, 38, true);
-            curY = 72;
-        }
-
-        // ヘッダー反転黒帯
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(pad, curY, innerW, 60);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = `bold 34px ${FONT_MONO}`;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('15-DAY TRACKER', pad + 16, curY + 30);
-        ctx.textAlign = 'right';
-        ctx.fillText(periodStr, W - pad - 16, curY + 30);
-        curY += 76;
-
-        curY = drawTrackerTableBlock(ctx, W, pad, innerW, curY, c, dates);
-
-        ctx.fillStyle = '#000000';
-        ctx.font = `bold 24px ${FONT_MONO}`;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'top';
-        ctx.fillText('SHEET 2/2 // SLEEP & HABIT', pad, curY);
-        ctx.textAlign = 'right';
-        ctx.fillText('M02S × B5', W - pad, curY);
-        curY += 40;
-
-        if (appState.cutGuide) {
-            drawCutGuide(ctx, W, curY + 16, false);
-        }
-    }
-
-    function drawTrackerTableBlock(ctx, W, pad, innerW, startY, c, dates) {
-        let curY = startY;
-        const headerH = 64;
-        const rowH = c.spaciousRows ? 168 : 126;
-
-        ctx.fillStyle = '#000000';
-        ctx.font = `bold 30px ${FONT_SANS}`;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'top';
-        ctx.fillText('■ SLEEP & HABIT LOG', pad, curY);
-        curY += 46;
-
-        const habits = [c.habit1, c.habit2, c.habit3].filter(h => h && h.trim() !== '');
-        const habitColW = habits.length > 0 ? 106 : 0;
-        const totalHabitW = habitColW * habits.length;
-        const dateColW = 235;
-        const sleepColW = 220;
-        const qualColW = innerW - dateColW - sleepColW - totalHabitW;
-
-        // テーブル黒ヘッダー
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(pad, curY, innerW, headerH);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = `bold 28px ${FONT_SANS}`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-
-        let colX = pad;
-        ctx.fillText('日付', colX + dateColW / 2, curY + headerH / 2);
-        colX += dateColW;
-        ctx.fillText('睡眠', colX + sleepColW / 2, curY + headerH / 2);
-        colX += sleepColW;
-        ctx.fillText('質(★)', colX + qualColW / 2, curY + headerH / 2);
-        colX += qualColW;
-        habits.forEach(h => {
-            ctx.fillText(h.slice(0, 3), colX + habitColW / 2, curY + headerH / 2);
-            colX += habitColW;
-        });
-
-        curY += headerH;
-
-        dates.forEach((d, idx) => {
-            const rowData = c.daysData[idx] || {};
-            const midY = curY + rowH / 2;
-
-            ctx.strokeStyle = '#000000';
-            ctx.lineWidth = (idx === 14) ? 5 : 3;
-            ctx.strokeRect(pad, curY, innerW, rowH);
-
-            let x = pad;
-            // 日付（特大36px）
             ctx.fillStyle = '#000000';
-            ctx.font = `bold 36px ${FONT_MONO}`;
+            ctx.font = `bold 26px ${FONT_MONO}`;
             ctx.textAlign = 'left';
-            ctx.fillText(`${d.shortDate}(${d.weekday})`, x + 12, midY);
-            x += dateColW;
-            ctx.beginPath(); ctx.moveTo(x, curY); ctx.lineTo(x, curY + rowH); ctx.stroke();
+            ctx.textBaseline = 'middle';
+            ctx.fillText('✂ CUT HERE', 20, isTop ? y - 18 : y + 18);
+            ctx.restore();
+        }
 
-            // 睡眠時間（特大38px）
-            ctx.textAlign = 'center';
-            if (c.blankTracker || !rowData.sleep) {
-                ctx.font = `bold 34px ${FONT_MONO}`;
-                ctx.fillText('     h', x + sleepColW / 2, midY);
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.moveTo(x + 22, midY + 26);
-                ctx.lineTo(x + sleepColW - 44, midY + 26);
-                ctx.stroke();
-                ctx.lineWidth = 3;
-            } else {
-                ctx.font = `bold 40px ${FONT_MONO}`;
-                ctx.fillText(`${rowData.sleep}h`, x + sleepColW / 2, midY);
-            }
-            x += sleepColW;
-            ctx.beginPath(); ctx.moveTo(x, curY); ctx.lineTo(x, curY + rowH); ctx.stroke();
+        function renderAll() {
+            appState.cutGuide = document.getElementById('opt-cut-guide').checked;
+            const canvas1 = document.getElementById('render-canvas');
+            const canvas2 = document.getElementById('render-canvas-2');
+            const ctx1 = canvas1.getContext('2d');
+            const ctx2 = canvas2.getContext('2d');
 
-            // 睡眠の質（大きめ5丸）
-            const q = c.blankTracker ? 0 : (rowData.quality || 0);
-            const dotRadius = 15;
-            const dotGap = 42;
-            const startDotX = x + (qualColW - (dotGap * 4)) / 2;
-            for (let s = 0; s < 5; s++) {
-                const cx = startDotX + s * dotGap;
-                ctx.beginPath();
-                ctx.arc(cx, midY, dotRadius, 0, Math.PI * 2);
-                if (s < q) {
-                    ctx.fillStyle = '#000000';
-                    ctx.fill();
+            const widthMap = { '53mm': 1134, '50mm': 1086, '25mm': 520, '15mm': 320 };
+            const W = widthMap[appState.paperPreset] || 1134;
+            const is2Sheet = appState.splitMode === '2sheet' && (appState.mode === '15day' || appState.mode === 'daily');
+
+            if (appState.mode === '15day') {
+                if (is2Sheet) {
+                    render15DayGoalsSheet(canvas1, ctx1, W, false);
+                    render15DayTrackerSheet(canvas2, ctx2, W);
                 } else {
-                    ctx.lineWidth = 3.5;
-                    ctx.strokeStyle = '#000000';
-                    ctx.stroke();
+                    render15DayGoalsSheet(canvas1, ctx1, W, true);
                 }
+            } else if (appState.mode === 'daily') {
+                if (is2Sheet) {
+                    renderDailySheetPart(canvas1, ctx1, W, 1);
+                    renderDailySheetPart(canvas2, ctx2, W, 2);
+                } else {
+                    renderDailySheetPart(canvas1, ctx1, W, 0);
+                }
+            } else {
+                renderLabelToCanvas(canvas1, ctx1, W);
             }
-            x += qualColW;
-            ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.moveTo(x, curY); ctx.lineTo(x, curY + rowH); ctx.stroke();
 
-            // 習慣チェック枠（44×44px）
-            const hVals = [rowData.h1, rowData.h2, rowData.h3];
-            habits.forEach((_, hIdx) => {
-                const boxSize = 44;
-                const bx = x + (habitColW - boxSize) / 2;
-                const by = midY - boxSize / 2;
-                ctx.lineWidth = 4;
-                ctx.strokeRect(bx, by, boxSize, boxSize);
-                if (!c.blankTracker && hVals[hIdx]) {
-                    ctx.fillStyle = '#000000';
-                    ctx.fillRect(bx + 8, by + 8, boxSize - 16, boxSize - 16);
+            const activeCanvas = (is2Sheet && appState.activeSheet === 2) ? canvas2 : canvas1;
+            const dataUrl = activeCanvas.toDataURL('image/png');
+            const previewImg = document.getElementById('output-preview-img');
+            previewImg.src = dataUrl;
+
+            previewImg.style.width = appState.paperPreset === '15mm' ? '130px'
+                : appState.paperPreset === '25mm' ? '170px' : '260px';
+
+            const caption = document.getElementById('sheet-caption');
+            if (is2Sheet) {
+                if (appState.mode === '15day') {
+                    caption.textContent = appState.activeSheet === 1
+                        ? '【1枚目 / 2枚】15日テーマ・目標・タスク'
+                        : '【2枚目 / 2枚】睡眠＆気分チャート・ハビット';
+                } else {
+                    caption.textContent = appState.activeSheet === 1
+                        ? '【1枚目 / 2枚】気づきメモ・感謝メモ'
+                        : '【2枚目 / 2枚】アイデアの種・図解余白';
                 }
-                x += habitColW;
-                if (hIdx < habits.length - 1) {
-                    ctx.lineWidth = 3;
-                    ctx.beginPath(); ctx.moveTo(x, curY); ctx.lineTo(x, curY + rowH); ctx.stroke();
+            } else {
+                caption.textContent = '【1枚出力】プレビュー';
+            }
+
+            document.getElementById('pixel-dim-label').textContent = `${activeCanvas.width} × ${activeCanvas.height} px`;
+
+            document.getElementById('b5-sheet-img').src = canvas1.toDataURL('image/png');
+            const b5Img2 = document.getElementById('b5-sheet-img-2');
+            const b5Wrap2 = document.getElementById('b5-placed-sheet-2');
+            if (is2Sheet) {
+                b5Wrap2.classList.remove('hidden');
+                b5Img2.src = canvas2.toDataURL('image/png');
+            } else {
+                b5Wrap2.classList.add('hidden');
+            }
+            updateB5SimulatorLayout();
+        }
+
+        // ①-A 15日ログ：1枚目（テーマ・目標・タスク・振り返り）
+        function render15DayGoalsSheet(canvas, ctx, W, includeTracker = false) {
+            const c = getCurrentCycle();
+            const fs = appState.fontScale || 1.6;
+            const pad = 28;
+            const innerW = W - pad * 2;
+            const dates = get15DatesList(c.startDate);
+            const periodStr = `${dates[0].shortDate}-${dates[14].shortDate}`;
+
+            const fTitle = Math.round(30 * fs);
+            const fTheme = Math.round(36 * fs);
+            const fHead = Math.round(28 * fs);
+            const fBody = Math.round(32 * fs);
+
+            let y = appState.cutGuide ? 68 : 28;
+            y += fTitle + 36;
+            ctx.font = `bold ${fTheme}px ${FONT_SANS}`;
+            const themeLines = c.theme ? wrapTextLines(ctx, c.theme, innerW) : ['____________________'];
+            y += themeLines.length * Math.round(fTheme * 1.32) + 34;
+
+            y += Math.round(fHead * 1.45) + 18;
+            ctx.font = `bold ${fBody}px ${FONT_SANS}`;
+            const badgeSize = Math.round(34 * Math.min(fs, 1.35));
+            const textIndent = badgeSize + 46;
+            const goalBlocks = c.goals.map(g => g.trim() ? wrapTextLines(ctx, g.trim(), innerW - textIndent - 18) : ['']);
+            goalBlocks.forEach(lines => {
+                if (lines[0] === '') {
+                    y += Math.round(fBody * 1.6);
+                } else {
+                    y += lines.length * Math.round(fBody * 1.35) + 16;
                 }
             });
 
-            curY += rowH;
-        });
-
-        return curY + 24;
-    }
-
-    // ② 毎日の記録（part: 0=1枚統合, 1=1枚目[前半], 2=2枚目[後半]）
-    function renderDailySheetPart(canvas, ctx, W, part) {
-        const d = getCurrentDaily();
-        const fs = appState.fontScale || 1.6;
-        const pad = 28;
-        const innerW = W - pad * 2;
-
-        const fDate = Math.round(30 * Math.min(fs, 1.35));
-        const fHead = Math.round(36 * fs);
-        const fSecTitle = Math.round(28 * fs);
-        const fBody = Math.round(32 * fs);
-
-        const dateObj = new Date(d.date + 'T00:00:00');
-        const weekdays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-        const dateHeader = isNaN(dateObj)
-            ? d.date
-            : `${dateObj.getFullYear()}.${String(dateObj.getMonth() + 1).padStart(2, '0')}.${String(dateObj.getDate()).padStart(2, '0')} (${weekdays[dateObj.getDay()]})`;
-
-        const allEnabled = d.blocks.filter(b => b.enabled);
-        let targetBlocks = allEnabled;
-        if (part === 1) targetBlocks = allEnabled.slice(0, 2);
-        if (part === 2) targetBlocks = allEnabled.slice(2);
-
-        // 高さ計算
-        let y = appState.cutGuide ? 72 : 28;
-        y += fDate + 42; // 黒帯ヘッダー
-
-        ctx.font = `bold ${fHead}px ${FONT_SANS}`;
-        const headlineLines = (part !== 2 && d.headline.trim())
-            ? wrapTextLines(ctx, `“${d.headline.trim()}”`, innerW)
-            : [];
-
-        if (part !== 2) {
-            y += 48; // ENERGY行
-            if (headlineLines.length > 0) {
-                y += headlineLines.length * (fHead * 1.32) + 28;
+            if (c.reward && c.reward.trim()) {
+                const fRew = Math.round(26 * fs);
+                ctx.font = `bold ${fRew}px ${FONT_SANS}`;
+                const rewLines = wrapTextLines(ctx, `★ご褒美: ${c.reward.trim()}`, innerW - 36);
+                y += 16 + rewLines.length * Math.round(fRew * 1.32);
             }
-        }
-        y += 22;
+            y += 46;
 
-        ctx.font = `normal ${fBody}px ${FONT_SANS}`;
-        const preparedBlocks = targetBlocks.map(b => {
-            const lines = b.content.trim() ? wrapTextLines(ctx, b.content.trim(), innerW - 20) : [];
-            return { label: b.label, lines };
-        });
-
-        preparedBlocks.forEach(pb => {
-            y += Math.round(fSecTitle * 1.45);
-            if (pb.lines.length > 0) {
-                y += pb.lines.length * Math.round(fBody * 1.38) + 32;
-            } else {
-                y += 180;
+            if (includeTracker) {
+                const rowH = 168;
+                y += 46 + 64 + rowH * 15 + 24;
             }
-        });
 
-        if (part !== 1 && d.sketchBox) {
-            y += 280;
-        }
+            if (c.showReview) {
+                y += 330;
+            }
 
-        y += 54 + (appState.cutGuide ? 60 : 24);
+            y += 56 + (appState.cutGuide ? 60 : 24);
 
-        canvas.width = W;
-        canvas.height = Math.round(y);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, W, canvas.height);
+            canvas.width = W;
+            canvas.height = Math.round(y);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, W, canvas.height);
 
-        let curY = 28;
-        if (appState.cutGuide) {
-            drawCutGuide(ctx, W, 38, true);
-            curY = 72;
-        }
+            let curY = 28;
+            if (appState.cutGuide) {
+                drawCutGuide(ctx, W, 38, true);
+                curY = 72;
+            }
 
-        // 黒帯ヘッダー
-        const bannerH = fDate + 32;
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(pad, curY, innerW, bannerH);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = `bold ${fDate}px ${FONT_MONO}`;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(dateHeader, pad + 16, curY + bannerH / 2);
-        ctx.textAlign = 'right';
-        ctx.fillText(part === 2 ? 'PART 2/2' : d.weather, W - pad - 16, curY + bannerH / 2);
-        curY += bannerH + 16;
+            const bannerH = fTitle + 28;
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(pad, curY, innerW, bannerH);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = `bold ${fTitle}px ${FONT_MONO}`;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText((c.title || '15-DAY LOG').slice(0, 12), pad + 16, curY + bannerH / 2);
+            ctx.textAlign = 'right';
+            ctx.fillText(periodStr, W - pad - 16, curY + bannerH / 2);
+            curY += bannerH + 22;
 
-        if (part !== 2) {
             ctx.fillStyle = '#000000';
             ctx.textAlign = 'left';
-            ctx.font = `bold 26px ${FONT_MONO}`;
-            ctx.fillText(part === 1 ? 'DAILY LOG [1/2]' : 'DAILY LOG', pad, curY + 18);
+            ctx.textBaseline = 'top';
+            ctx.font = `bold ${fTheme}px ${FONT_SANS}`;
+            themeLines.forEach(line => {
+                ctx.fillText(line, pad, curY);
+                curY += Math.round(fTheme * 1.32);
+            });
 
-            const moodNum = parseInt(d.mood, 10) || 0;
-            const stars = Array.from({ length: 5 }, (_, i) => (i < moodNum ? '★' : '☆')).join('');
-            ctx.textAlign = 'right';
-            ctx.font = `bold 32px ${FONT_SANS}`;
-            ctx.fillText(stars, W - pad, curY + 18);
-            curY += 46;
+            curY += 10;
+            ctx.fillRect(pad, curY, innerW, 8);
+            curY += 24;
 
-            if (headlineLines.length > 0) {
-                ctx.fillRect(pad, curY, innerW, 4);
-                curY += 16;
+            const boxStartY = curY;
+            let boxY = curY + 18;
+            ctx.font = `bold ${fHead}px ${FONT_SANS}`;
+            ctx.fillText('■ 15-DAY GOALS & TASKS', pad + 18, boxY);
+            boxY += Math.round(fHead * 1.45);
+
+            goalBlocks.forEach((lines, idx) => {
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(pad + 18, boxY + 4, badgeSize + 14, badgeSize);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = `bold ${Math.round(badgeSize * 0.72)}px ${FONT_MONO}`;
+                ctx.textAlign = 'center';
+                ctx.fillText(`0${idx + 1}`, pad + 18 + (badgeSize + 14) / 2, boxY + 9);
                 ctx.textAlign = 'left';
-                ctx.textBaseline = 'top';
-                ctx.font = `bold ${fHead}px ${FONT_SANS}`;
-                headlineLines.forEach(line => {
-                    ctx.fillText(line, pad, curY);
-                    curY += Math.round(fHead * 1.32);
-                });
-            }
-        }
 
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(pad, curY + 4, innerW, 8);
-        curY += 26;
+                ctx.fillStyle = '#000000';
+                const textX = pad + 18 + badgeSize + 28;
+                if (lines[0] === '') {
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.moveTo(textX, boxY + fBody + 6);
+                    ctx.lineTo(W - pad - 18, boxY + fBody + 6);
+                    ctx.stroke();
+                    boxY += Math.round(fBody * 1.6);
+                } else {
+                    ctx.font = `bold ${fBody}px ${FONT_SANS}`;
+                    lines.forEach(l => {
+                        ctx.fillText(l, textX, boxY);
+                        boxY += Math.round(fBody * 1.35);
+                    });
+                    boxY += 16;
+                }
+            });
 
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'top';
-        preparedBlocks.forEach(pb => {
-            ctx.fillStyle = '#000000';
-            ctx.font = `bold ${fSecTitle}px ${FONT_SANS}`;
-            ctx.fillText(`▪ ${pb.label}`, pad, curY);
-            curY += Math.round(fSecTitle * 1.45);
-
-            if (pb.lines.length > 0) {
-                ctx.font = `normal ${fBody}px ${FONT_SANS}`;
-                pb.lines.forEach(line => {
-                    ctx.fillText(line, pad + 10, curY);
-                    curY += Math.round(fBody * 1.38);
-                });
-                curY += 14;
-            } else {
+            if (c.reward && c.reward.trim()) {
                 ctx.strokeStyle = '#000000';
                 ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(pad + 18, boxY);
+                ctx.lineTo(W - pad - 18, boxY);
+                ctx.stroke();
+                boxY += 16;
+                const fRew = Math.round(26 * fs);
+                ctx.font = `bold ${fRew}px ${FONT_SANS}`;
+                const rewLines = wrapTextLines(ctx, `★ご褒美: ${c.reward.trim()}`, innerW - 36);
+                rewLines.forEach(rl => {
+                    ctx.fillText(rl, pad + 18, boxY);
+                    boxY += Math.round(fRew * 1.32);
+                });
+            }
+
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 5;
+            ctx.strokeRect(pad, boxStartY, innerW, boxY - boxStartY + 12);
+            curY = boxY + 34;
+
+            if (includeTracker) {
+                curY = drawTrackerTableBlock(ctx, W, pad, innerW, curY, c, dates);
+            }
+
+            if (c.showReview) {
+                const revH = 304;
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 5;
+                ctx.strokeRect(pad, curY, innerW, revH);
+                ctx.fillStyle = '#000000';
+                ctx.font = `bold ${fHead}px ${FONT_SANS}`;
+                ctx.fillText('■ 15-DAY REVIEW / 気づきと次の一手', pad + 18, curY + 18);
+
+                ctx.lineWidth = 3;
                 ctx.setLineDash([10, 10]);
-                for (let r = 1; r <= 3; r++) {
-                    const ly = curY + r * 52;
+                for (let l = 1; l <= 3; l++) {
+                    const ly = curY + 68 + l * 66;
                     ctx.beginPath();
-                    ctx.moveTo(pad + 8, ly);
-                    ctx.lineTo(W - pad - 8, ly);
+                    ctx.moveTo(pad + 18, ly);
+                    ctx.lineTo(W - pad - 18, ly);
                     ctx.stroke();
                 }
                 ctx.setLineDash([]);
-                curY += 174;
+                curY += revH + 24;
             }
 
-            ctx.fillStyle = '#000000';
-            ctx.fillRect(pad, curY, innerW, 3);
-            curY += 18;
-        });
-
-        if (part !== 1 && d.sketchBox) {
-            const boxH = 250;
-            ctx.strokeStyle = '#000000';
-            ctx.lineWidth = 5;
-            ctx.strokeRect(pad, curY, innerW, boxH);
             ctx.fillStyle = '#000000';
             ctx.font = `bold 24px ${FONT_MONO}`;
-            ctx.fillText('SKETCH / COLLAGE SPACE', pad + 16, curY + 14);
-            curY += boxH + 22;
-        }
+            ctx.fillText(includeTracker ? '15-DAY LOG' : 'SHEET 1/2 // GOALS & REVIEW', pad, curY);
+            ctx.textAlign = 'right';
+            ctx.fillText('M02S × B5', W - pad, curY);
+            curY += 40;
 
-        ctx.fillStyle = '#000000';
-        ctx.font = `bold 24px ${FONT_MONO}`;
-        ctx.fillText(part === 1 ? 'SHEET 1/2' : part === 2 ? 'SHEET 2/2' : 'CREATIVE JOURNAL', pad, curY);
-        ctx.textAlign = 'right';
-        ctx.fillText('M02S × B5', W - pad, curY);
-        curY += 40;
-
-        if (appState.cutGuide) {
-            drawCutGuide(ctx, W, curY + 16, false);
-        }
-    }
-
-    // ③ ラベルモード
-    function renderLabelToCanvas(canvas, ctx, W) {
-        const is15mm = appState.paperPreset === '15mm';
-        const pad = is15mm ? 16 : 24;
-        const innerW = W - pad * 2;
-        const subText = (appState.label.sub || '').trim();
-        const mainText = (appState.label.main || 'CREATIVE JOURNAL').trim();
-
-        ctx.font = `bold ${is15mm ? 38 : 48}px ${FONT_SANS}`;
-        const mainLines = wrapTextLines(ctx, mainText, innerW - 36);
-
-        let y = appState.cutGuide ? 60 : 20;
-        const boxTop = y;
-        y += 24;
-        if (subText) y += (is15mm ? 32 : 42);
-        y += mainLines.length * (is15mm ? 46 : 62) + 20;
-        const boxBottom = y;
-        y += appState.cutGuide ? 60 : 20;
-
-        canvas.width = W;
-        canvas.height = y;
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, W, y);
-
-        if (appState.cutGuide) drawCutGuide(ctx, W, 34, true);
-
-        const boxH = boxBottom - boxTop;
-        ctx.strokeStyle = '#000000';
-        ctx.fillStyle = '#000000';
-
-        if (appState.label.style === 'double') {
-            ctx.lineWidth = 6;
-            ctx.strokeRect(pad, boxTop, innerW, boxH);
-            ctx.lineWidth = 2.5;
-            ctx.strokeRect(pad + 12, boxTop + 12, innerW - 24, boxH - 24);
-        } else if (appState.label.style === 'solid') {
-            ctx.lineWidth = 6;
-            ctx.strokeRect(pad, boxTop, innerW, boxH);
-        } else {
-            ctx.fillRect(pad, boxTop, innerW, 8);
-            ctx.fillRect(pad, boxBottom - 8, innerW, 8);
-        }
-
-        let curY = boxTop + 22;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-
-        if (subText) {
-            ctx.font = `bold ${is15mm ? 20 : 24}px ${FONT_MONO}`;
-            ctx.fillText(subText, W / 2, curY);
-            curY += is15mm ? 32 : 42;
-        }
-
-        ctx.font = `bold ${is15mm ? 38 : 48}px ${FONT_SANS}`;
-        mainLines.forEach(line => {
-            ctx.fillText(line, W / 2, curY);
-            curY += is15mm ? 46 : 62;
-        });
-
-        if (appState.cutGuide) drawCutGuide(ctx, W, boxBottom + 26, false);
-    }
-
-    function updateB5SimulatorLayout() {
-        const b5Page = document.getElementById('b5-page-canvas');
-        const placed1 = document.getElementById('b5-placed-sheet');
-        const placed2 = document.getElementById('b5-placed-sheet-2');
-        if (!b5Page || !placed1) return;
-
-        const mmMap = { '53mm': 53, '50mm': 50, '25mm': 25, '15mm': 15 };
-        const sheetMm = mmMap[appState.paperPreset] || 53;
-        const pageW = b5Page.clientWidth || 310;
-        const scaledW = Math.round((sheetMm / 182) * pageW);
-
-        placed1.style.width = `${scaledW}px`;
-        if (placed2) {
-            placed2.style.left = `${20 + scaledW + 8}px`;
-            placed2.style.width = `${scaledW}px`;
-        }
-    }
-
-    /* 保存・長押しモーダル・共有 */
-    function getActiveCanvas() {
-        const is2Sheet = appState.splitMode === '2sheet' && (appState.mode === '15day' || appState.mode === 'daily');
-        return (is2Sheet && appState.activeSheet === 2)
-            ? document.getElementById('render-canvas-2')
-            : document.getElementById('render-canvas');
-    }
-
-    function openSaveModal() {
-        renderAll();
-        const canvas = getActiveCanvas();
-        const is2Sheet = appState.splitMode === '2sheet' && (appState.mode === '15day' || appState.mode === 'daily');
-        document.getElementById('modal-sheet-title').textContent = is2Sheet
-            ? `📲 Phomemo印刷用（${appState.activeSheet}枚目 / 2枚）`
-            : '📲 Phomemo M02S 印刷用画像';
-        document.getElementById('modal-export-img').src = canvas.toDataURL('image/png');
-        const modal = document.getElementById('export-modal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-    }
-
-    function closeSaveModal() {
-        const modal = document.getElementById('export-modal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-    }
-
-    function downloadDirectPNG() {
-        const canvas = getActiveCanvas();
-        const link = document.createElement('a');
-        link.download = `PhomemoM02S_${appState.mode}_sheet${appState.activeSheet}_${getTodayStr()}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-        showToast('PNG画像をダウンロードしました');
-    }
-
-    async function shareCurrentImage() {
-        const canvas = getActiveCanvas();
-        canvas.toBlob(async (blob) => {
-            if (!blob) return;
-            const file = new File([blob], `PhomemoM02S_sheet${appState.activeSheet}.png`, { type: 'image/png' });
-            if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                try {
-                    await navigator.share({ files: [file], title: 'Phomemo M02S Journal' });
-                } catch (e) {}
-            } else {
-                alert('上の画像を長押しして「写真に保存」をお使いください。');
+            if (appState.cutGuide) {
+                drawCutGuide(ctx, W, curY + 16, false);
             }
-        }, 'image/png');
-    }
+        }
 
-    function clearCurrentForm() {
-        if (appState.mode === '15day') {
+        // ①-B 15日ログ：2枚目（睡眠＆気分チャート＋ハビットのみ・広々高視認レイアウト）
+        function render15DayTrackerSheet(canvas, ctx, W) {
             const c = getCurrentCycle();
-            c.theme = ''; c.goals = ['', '', '']; c.reward = ''; c.blankTracker = true;
-            c.daysData = Array.from({ length: 15 }, () => ({ sleep: '', quality: 0, h1: false, h2: false, h3: false }));
-        } else if (appState.mode === 'daily') {
-            const d = getCurrentDaily();
-            d.headline = ''; d.weather = '□（手描き）'; d.mood = '0';
-            d.blocks.forEach(b => b.content = '');
-        } else {
-            appState.label.sub = ''; appState.label.main = '';
-        }
-        syncInputsFromState();
-        saveState();
-        renderAll();
-        showToast('空欄フォーマット化しました');
-    }
+            const pad = 26;
+            const innerW = W - pad * 2;
+            const dates = get15DatesList(c.startDate);
+            const periodStr = `${dates[0].shortDate}-${dates[14].shortDate}`;
 
-    function fillSampleData() {
-        if (appState.mode === '15day') {
-            appState.cycles[appState.activeCycleId] = createDefault15DayCycle(getCurrentCycle().startDate);
-        } else if (appState.mode === 'daily') {
-            appState.dailies[appState.activeDailyDate] = createDefaultDailyEntry(appState.activeDailyDate);
-        } else {
-            appState.label.sub = 'CYCLE 01 // 15-DAY LOG';
-            appState.label.main = 'CREATIVE JOURNALING';
-        }
-        syncInputsFromState();
-        saveState();
-        renderAll();
-        showToast('サンプルデータを入力しました');
-    }
+            const headerH = 64;
+            const rowH = 168;
+            const totalH = (appState.cutGuide ? 72 : 28) + 76 + 46 + headerH + rowH * 15 + 64 + (appState.cutGuide ? 60 : 24);
 
-    function exportBackupJSON() {
-        const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `creative_journal_backup_${getTodayStr()}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('バックアップを保存しました');
-    }
+            canvas.width = W;
+            canvas.height = Math.round(totalH);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, W, canvas.height);
 
-    function importBackupJSON(event) {
-        const file = event.target.files && event.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            try {
-                const parsed = JSON.parse(e.target.result);
-                if (parsed && (parsed.cycles || parsed.dailies)) {
-                    appState = { ...appState, ...parsed };
-                    refreshCycleHistoryDropdown();
-                    refreshDailyHistoryDropdown();
-                    syncInputsFromState();
-                    saveState();
-                    renderAll();
-                    showToast('バックアップを復元しました');
-                }
-            } catch (err) {
-                showToast('読み込みに失敗しました');
+            let curY = 28;
+            if (appState.cutGuide) {
+                drawCutGuide(ctx, W, 38, true);
+                curY = 72;
             }
-        };
-        reader.readAsText(file);
-        event.target.value = '';
-    }
 
-    window.addEventListener('DOMContentLoaded', initApp);
-    window.addEventListener('resize', updateB5SimulatorLayout);
-</script>
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(pad, curY, innerW, 60);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = `bold 32px ${FONT_MONO}`;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('15-DAY CHART & LOG', pad + 14, curY + 30);
+            ctx.textAlign = 'right';
+            ctx.fillText(periodStr, W - pad - 14, curY + 30);
+            curY += 76;
+
+            curY = drawTrackerTableBlock(ctx, W, pad, innerW, curY, c, dates);
+
+            ctx.fillStyle = '#000000';
+            ctx.font = `bold 24px ${FONT_MONO}`;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillText('SHEET 2/2 // SLEEP・MOOD・HABIT', pad, curY);
+            ctx.textAlign = 'right';
+            ctx.fillText('M02S × B5', W - pad, curY);
+            curY += 40;
+
+            if (appState.cutGuide) {
+                drawCutGuide(ctx, W, curY + 16, false);
+            }
+        }
+
+        function drawTrackerTableBlock(ctx, W, pad, innerW, startY, c, dates) {
+            let curY = startY;
+            const headerH = 64;
+            const rowH = 168;
+
+            ctx.fillStyle = '#000000';
+            ctx.font = `bold 30px ${FONT_SANS}`;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillText('■ 睡眠・気分(1-5)・ハビット', pad, curY);
+            curY += 46;
+
+            // 4列構成（日付 / 睡眠 / 気分1-5 / 習慣1〜3）に横幅をゆったり配分
+            const habits = [c.habit1, c.habit2, c.habit3].filter(h => h && h.trim() !== '');
+            const habitColW = habits.length > 0 ? 108 : 0;
+            const totalHabitW = habitColW * habits.length;
+            const dateColW = 240;
+            const sleepColW = 225;
+            const moodColW = innerW - dateColW - sleepColW - totalHabitW;
+
+            // テーブル黒ヘッダー
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(pad, curY, innerW, headerH);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = `bold 28px ${FONT_SANS}`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            let colX = pad;
+            ctx.fillText('日付', colX + dateColW / 2, curY + headerH / 2);
+            colX += dateColW;
+            ctx.fillText('睡眠', colX + sleepColW / 2, curY + headerH / 2);
+            colX += sleepColW;
+            ctx.fillText('気分(1-5)', colX + moodColW / 2, curY + headerH / 2);
+            colX += moodColW;
+            habits.forEach(h => {
+                ctx.fillText(h.slice(0, 3), colX + habitColW / 2, curY + headerH / 2);
+                colX += habitColW;
+            });
+
+            curY += headerH;
+
+            dates.forEach((d, idx) => {
+                const rowData = c.daysData[idx] || {};
+                const midY = curY + rowH / 2;
+
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = (idx === 14) ? 5 : 3;
+                ctx.strokeRect(pad, curY, innerW, rowH);
+
+                let x = pad;
+                // 1. 日付（特大36px）
+                ctx.fillStyle = '#000000';
+                ctx.font = `bold 36px ${FONT_MONO}`;
+                ctx.textAlign = 'left';
+                ctx.fillText(`${d.shortDate}(${d.weekday})`, x + 12, midY);
+                x += dateColW;
+                ctx.beginPath(); ctx.moveTo(x, curY); ctx.lineTo(x, curY + rowH); ctx.stroke();
+
+                // 2. 睡眠時間（特大・手書きしやすい余白）
+                ctx.textAlign = 'center';
+                if (c.blankTracker || !rowData.sleep) {
+                    ctx.font = `bold 34px ${FONT_MONO}`;
+                    ctx.fillText('     h', x + sleepColW / 2, midY);
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(x + 22, midY + 26);
+                    ctx.lineTo(x + sleepColW - 44, midY + 26);
+                    ctx.stroke();
+                    ctx.lineWidth = 3;
+                } else {
+                    ctx.font = `bold 40px ${FONT_MONO}`;
+                    ctx.fillText(`${rowData.sleep}h`, x + sleepColW / 2, midY);
+                }
+                x += sleepColW;
+                ctx.beginPath(); ctx.moveTo(x, curY); ctx.lineTo(x, curY + rowH); ctx.stroke();
+
+                // 3. 気分1〜5（大きめ5丸・折れ線チャート用）
+                const mVal = c.blankTracker ? 0 : (rowData.mood || 0);
+                const dotRadius = 15;
+                const dotGap = 46;
+                const startDotX = x + (moodColW - (dotGap * 4)) / 2;
+
+                ctx.save();
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.moveTo(startDotX, midY);
+                ctx.lineTo(startDotX + dotGap * 4, midY);
+                ctx.stroke();
+                ctx.restore();
+
+                for (let s = 0; s < 5; s++) {
+                    const cx = startDotX + s * dotGap;
+                    ctx.beginPath();
+                    ctx.arc(cx, midY, dotRadius, 0, Math.PI * 2);
+                    if (mVal > 0 && s === mVal - 1) {
+                        ctx.fillStyle = '#000000';
+                        ctx.fill();
+                    } else {
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.fill();
+                        ctx.lineWidth = 3.5;
+                        ctx.strokeStyle = '#000000';
+                        ctx.stroke();
+                    }
+                }
+                x += moodColW;
+                ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(x, curY); ctx.lineTo(x, curY + rowH); ctx.stroke();
+
+                // 4. 習慣チェック枠（44×44px）
+                const hVals = [rowData.h1, rowData.h2, rowData.h3];
+                habits.forEach((_, hIdx) => {
+                    const boxSize = 44;
+                    const bx = x + (habitColW - boxSize) / 2;
+                    const by = midY - boxSize / 2;
+                    ctx.lineWidth = 4;
+                    ctx.strokeRect(bx, by, boxSize, boxSize);
+                    if (!c.blankTracker && hVals[hIdx]) {
+                        ctx.fillStyle = '#000000';
+                        ctx.fillRect(bx + 8, by + 8, boxSize - 16, boxSize - 16);
+                    }
+                    x += habitColW;
+                    if (hIdx < habits.length - 1) {
+                        ctx.lineWidth = 3;
+                        ctx.beginPath(); ctx.moveTo(x, curY); ctx.lineTo(x, curY + rowH); ctx.stroke();
+                    }
+                });
+
+                curY += rowH;
+            });
+
+            return curY + 24;
+        }
+
+        // ② デイリーログ
+        function renderDailySheetPart(canvas, ctx, W, part) {
+            const d = getCurrentDaily();
+            const fs = appState.fontScale || 1.6;
+            const pad = 28;
+            const innerW = W - pad * 2;
+
+            const fDate = Math.round(30 * Math.min(fs, 1.35));
+            const fHead = Math.round(36 * fs);
+            const fSecTitle = Math.round(28 * fs);
+            const fBody = Math.round(32 * fs);
+
+            const dateObj = new Date(d.date + 'T00:00:00');
+            const weekdays = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+            const dateHeader = isNaN(dateObj)
+                ? d.date
+                : `${dateObj.getFullYear()}.${String(dateObj.getMonth() + 1).padStart(2, '0')}.${String(dateObj.getDate()).padStart(2, '0')} (${weekdays[dateObj.getDay()]})`;
+
+            const allEnabled = d.blocks.filter(b => b.enabled);
+            let targetBlocks = allEnabled;
+            if (part === 1) targetBlocks = allEnabled.slice(0, 2);
+            if (part === 2) targetBlocks = allEnabled.slice(2);
+
+            let y = appState.cutGuide ? 72 : 28;
+            y += fDate + 48;
+
+            ctx.font = `bold ${fHead}px ${FONT_SANS}`;
+            const headlineLines = (part !== 2 && d.headline.trim())
+                ? wrapTextLines(ctx, `“${d.headline.trim()}”`, innerW)
+                : [];
+
+            if (part !== 2) {
+                y += 46;
+                if (headlineLines.length > 0) {
+                    y += 16 + headlineLines.length * Math.round(fHead * 1.32);
+                }
+            }
+            y += 30;
+
+            ctx.font = `normal ${fBody}px ${FONT_SANS}`;
+            const preparedBlocks = targetBlocks.map(b => {
+                const lines = b.content.trim() ? wrapTextLines(ctx, b.content.trim(), innerW - 20) : [];
+                return { label: b.label, lines };
+            });
+
+            preparedBlocks.forEach(pb => {
+                y += Math.round(fSecTitle * 1.45);
+                if (pb.lines.length > 0) {
+                    y += pb.lines.length * Math.round(fBody * 1.38) + 32;
+                } else {
+                    y += 192;
+                }
+            });
+
+            if (part !== 1 && d.sketchBox) {
+                y += 320;
+            }
+
+            y += 56 + (appState.cutGuide ? 60 : 24);
+
+            canvas.width = W;
+            canvas.height = Math.round(y);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, W, canvas.height);
+
+            let curY = 28;
+            if (appState.cutGuide) {
+                drawCutGuide(ctx, W, 38, true);
+                curY = 72;
+            }
+
+            const bannerH = fDate + 32;
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(pad, curY, innerW, bannerH);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = `bold ${fDate}px ${FONT_MONO}`;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(dateHeader, pad + 16, curY + bannerH / 2);
+            ctx.textAlign = 'right';
+            ctx.fillText(part === 2 ? 'DAILY [2/2]' : d.weather, W - pad - 16, curY + bannerH / 2);
+            curY += bannerH + 16;
+
+            if (part !== 2) {
+                ctx.fillStyle = '#000000';
+                ctx.textAlign = 'left';
+                ctx.font = `bold 26px ${FONT_MONO}`;
+                ctx.fillText(part === 1 ? 'DAILY LOG [1/2]' : 'DAILY LOG', pad, curY + 18);
+
+                const moodNum = parseInt(d.mood, 10) || 0;
+                const stars = Array.from({ length: 5 }, (_, i) => (i < moodNum ? '★' : '☆')).join('');
+                ctx.textAlign = 'right';
+                ctx.font = `bold 32px ${FONT_SANS}`;
+                ctx.fillText(stars, W - pad, curY + 18);
+                curY += 46;
+
+                if (headlineLines.length > 0) {
+                    ctx.fillRect(pad, curY, innerW, 4);
+                    curY += 16;
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'top';
+                    ctx.font = `bold ${fHead}px ${FONT_SANS}`;
+                    headlineLines.forEach(line => {
+                        ctx.fillText(line, pad, curY);
+                        curY += Math.round(fHead * 1.32);
+                    });
+                }
+            }
+
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(pad, curY + 4, innerW, 8);
+            curY += 26;
+
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            preparedBlocks.forEach(pb => {
+                ctx.fillStyle = '#000000';
+                ctx.font = `bold ${fSecTitle}px ${FONT_SANS}`;
+                ctx.fillText(`▪ ${pb.label}`, pad, curY);
+                curY += Math.round(fSecTitle * 1.45);
+
+                if (pb.lines.length > 0) {
+                    ctx.font = `normal ${fBody}px ${FONT_SANS}`;
+                    pb.lines.forEach(line => {
+                        ctx.fillText(line, pad + 10, curY);
+                        curY += Math.round(fBody * 1.38);
+                    });
+                    curY += 14;
+                } else {
+                    ctx.strokeStyle = '#000000';
+                    ctx.lineWidth = 3;
+                    ctx.setLineDash([10, 10]);
+                    for (let r = 1; r <= 3; r++) {
+                        const ly = curY + r * 52;
+                        ctx.beginPath();
+                        ctx.moveTo(pad + 8, ly);
+                        ctx.lineTo(W - pad - 8, ly);
+                        ctx.stroke();
+                    }
+                    ctx.setLineDash([]);
+                    curY += 174;
+                }
+
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(pad, curY, innerW, 3);
+                curY += 18;
+            });
+
+            if (part !== 1 && d.sketchBox) {
+                const boxH = 296;
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 5;
+                ctx.strokeRect(pad, curY, innerW, boxH);
+                ctx.fillStyle = '#000000';
+                ctx.font = `bold 24px ${FONT_MONO}`;
+                ctx.fillText('DIAGRAM / CHART / SKETCH SPACE', pad + 16, curY + 14);
+
+                for (let gx = pad + 36; gx < W - pad - 24; gx += 44) {
+                    for (let gy = curY + 62; gy < curY + boxH - 20; gy += 44) {
+                        ctx.fillRect(gx, gy, 3, 3);
+                    }
+                }
+                curY += boxH + 24;
+            }
+
+            ctx.fillStyle = '#000000';
+            ctx.font = `bold 24px ${FONT_MONO}`;
+            ctx.fillText(part === 1 ? 'SHEET 1/2 // CAPTURE' : part === 2 ? 'SHEET 2/2 // CONNECT' : 'CREATIVE JOURNAL', pad, curY);
+            ctx.textAlign = 'right';
+            ctx.fillText('M02S × B5', W - pad, curY);
+            curY += 40;
+
+            if (appState.cutGuide) {
+                drawCutGuide(ctx, W, curY + 16, false);
+            }
+        }
+
+        function renderLabelToCanvas(canvas, ctx, W) {
+            const is15mm = appState.paperPreset === '15mm';
+            const pad = is15mm ? 16 : 24;
+            const innerW = W - pad * 2;
+            const subText = (appState.label.sub || '').trim();
+            const mainText = (appState.label.main || 'CREATIVE JOURNAL').trim();
+
+            ctx.font = `bold ${is15mm ? 38 : 48}px ${FONT_SANS}`;
+            const mainLines = wrapTextLines(ctx, mainText, innerW - 36);
+
+            let y = appState.cutGuide ? 60 : 20;
+            const boxTop = y;
+            y += 24;
+            if (subText) y += (is15mm ? 32 : 42);
+            y += mainLines.length * (is15mm ? 46 : 62) + 20;
+            const boxBottom = y;
+            y += appState.cutGuide ? 60 : 20;
+
+            canvas.width = W;
+            canvas.height = y;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, W, y);
+
+            if (appState.cutGuide) drawCutGuide(ctx, W, 34, true);
+
+            const boxH = boxBottom - boxTop;
+            ctx.strokeStyle = '#000000';
+            ctx.fillStyle = '#000000';
+
+            if (appState.label.style === 'double') {
+                ctx.lineWidth = 6;
+                ctx.strokeRect(pad, boxTop, innerW, boxH);
+                ctx.lineWidth = 2.5;
+                ctx.strokeRect(pad + 12, boxTop + 12, innerW - 24, boxH - 24);
+            } else if (appState.label.style === 'solid') {
+                ctx.lineWidth = 6;
+                ctx.strokeRect(pad, boxTop, innerW, boxH);
+            } else {
+                ctx.fillRect(pad, boxTop, innerW, 8);
+                ctx.fillRect(pad, boxBottom - 8, innerW, 8);
+            }
+
+            let curY = boxTop + 22;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+
+            if (subText) {
+                ctx.font = `bold ${is15mm ? 20 : 24}px ${FONT_MONO}`;
+                ctx.fillText(subText, W / 2, curY);
+                curY += is15mm ? 32 : 42;
+            }
+
+            ctx.font = `bold ${is15mm ? 38 : 48}px ${FONT_SANS}`;
+            mainLines.forEach(line => {
+                ctx.fillText(line, W / 2, curY);
+                curY += is15mm ? 46 : 62;
+            });
+
+            if (appState.cutGuide) drawCutGuide(ctx, W, boxBottom + 26, false);
+        }
+
+        function updateB5SimulatorLayout() {
+            const b5Page = document.getElementById('b5-page-canvas');
+            const placed1 = document.getElementById('b5-placed-sheet');
+            const placed2 = document.getElementById('b5-placed-sheet-2');
+            if (!b5Page || !placed1) return;
+
+            const mmMap = { '53mm': 53, '50mm': 50, '25mm': 25, '15mm': 15 };
+            const sheetMm = mmMap[appState.paperPreset] || 53;
+            const pageW = b5Page.clientWidth || 310;
+            const scaledW = Math.round((sheetMm / 182) * pageW);
+
+            placed1.style.width = `${scaledW}px`;
+            if (placed2) {
+                placed2.style.left = `${20 + scaledW + 8}px`;
+                placed2.style.width = `${scaledW}px`;
+            }
+        }
+
+        function getActiveCanvas() {
+            const is2Sheet = appState.splitMode === '2sheet' && (appState.mode === '15day' || appState.mode === 'daily');
+            return (is2Sheet && appState.activeSheet === 2)
+                ? document.getElementById('render-canvas-2')
+                : document.getElementById('render-canvas');
+        }
+
+        function openSaveModal() {
+            renderAll();
+            const canvas = getActiveCanvas();
+            const is2Sheet = appState.splitMode === '2sheet' && (appState.mode === '15day' || appState.mode === 'daily');
+            document.getElementById('modal-sheet-title').textContent = is2Sheet
+                ? `📲 Phomemo印刷用（${appState.activeSheet}枚目 / 2枚）`
+                : '📲 Phomemo M02S 印刷用画像';
+            document.getElementById('modal-export-img').src = canvas.toDataURL('image/png');
+            const modal = document.getElementById('export-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSaveModal() {
+            const modal = document.getElementById('export-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function downloadDirectPNG() {
+            const canvas = getActiveCanvas();
+            const link = document.createElement('a');
+            link.download = `PhomemoM02S_${appState.mode}_sheet${appState.activeSheet}_${getTodayStr()}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast('PNG画像をダウンロードしました');
+        }
+
+        async function shareCurrentImage() {
+            const canvas = getActiveCanvas();
+            canvas.toBlob(async (blob) => {
+                if (!blob) return;
+                const file = new File([blob], `PhomemoM02S_sheet${appState.activeSheet}.png`, { type: 'image/png' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    try {
+                        await navigator.share({ files: [file], title: 'Phomemo M02S Journal' });
+                    } catch (e) {}
+                } else {
+                    alert('上の画像を長押しして「写真に保存」をお使いください。');
+                }
+            }, 'image/png');
+        }
+
+        function clearCurrentForm() {
+            if (appState.mode === '15day') {
+                const c = getCurrentCycle();
+                c.theme = ''; c.goals = ['', '', '']; c.reward = ''; c.blankTracker = true;
+                c.daysData = Array.from({ length: 15 }, () => ({ sleep: '', mood: 0, h1: false, h2: false, h3: false }));
+            } else if (appState.mode === 'daily') {
+                const d = getCurrentDaily();
+                d.headline = ''; d.weather = '□（手描き）'; d.mood = '0';
+                d.blocks.forEach(b => b.content = '');
+            } else {
+                appState.label.sub = ''; appState.label.main = '';
+            }
+            syncInputsFromState();
+            saveState();
+            renderAll();
+            showToast('空欄フォーマット化しました');
+        }
+
+        function fillSampleData() {
+            if (appState.mode === '15day') {
+                appState.cycles[appState.activeCycleId] = createDefault15DayCycle(getCurrentCycle().startDate);
+            } else if (appState.mode === 'daily') {
+                appState.dailies[appState.activeDailyDate] = createDefaultDailyEntry(appState.activeDailyDate);
+            } else {
+                appState.label.sub = 'CREATIVE JOURNALING // B5';
+                appState.label.main = 'IDEA & REFLECTION';
+            }
+            syncInputsFromState();
+            saveState();
+            renderAll();
+            showToast('サンプルデータを入力しました');
+        }
+
+        function exportBackupJSON() {
+            const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `creative_journal_backup_${getTodayStr()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('バックアップを保存しました');
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && (parsed.cycles || parsed.dailies)) {
+                        appState = { ...appState, ...parsed };
+                        refreshCycleHistoryDropdown();
+                        refreshDailyHistoryDropdown();
+                        syncInputsFromState();
+                        saveState();
+                        renderAll();
+                        showToast('バックアップを復元しました');
+                    }
+                } catch (err) {
+                    showToast('読み込みに失敗しました');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+        window.addEventListener('resize', updateB5SimulatorLayout);
+    </script>
+</body>
+</html>
